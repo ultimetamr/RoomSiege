@@ -1,5 +1,9 @@
 # RoomSiege 舒适度、放塔交互与战斗反馈优化
 
+## 0.1.1 重新构建交付 · 2026-11-20
+
+此 APK 将 Android versionName 更新为 `0.1.1`、versionCode 更新为 `2`，以便作为新版本安装测试。玩法、购买规则、数值和平衡内容不变。下方测试结果记录的是本轮源码优化回归，设备验收仍待用户测试。
+
 2026-11-19。本轮延续 `Spatial-Interaction-2026-11-19.md` 中的空间交互改造，针对最新体验反馈收尾。
 
 ## 可见变化
@@ -26,16 +30,16 @@
 
 ## 交付
 
-- APK：`Builds/RoomSiege-Comfort-2026-11-19.apk`
+- APK：`Builds/RoomSiege-0.1.1.apk`
 - 包名：`com.roomsiege.mr`
-- 版本：`0.1.0`，versionCode `1`
+- 版本：`0.1.1`，versionCode `2`
 - 构建入口：`RoomSiegeReleaseBuild.Build`
-- 构建日志：`TestResults/Comfort-2026-11-19/Build.log`
+- 构建日志：`TestResults/Comfort-2026-11-20/Build.log`
 - 校验结果：`Builds/comfort-delivery-manifest.json`
 
-构建成功，0 个构建错误。APK 实际大小 63,212,748 字节；SHA-256：`409EC8371B2E0C7B2B0C14D3BBBF2D4A21DED36580E0C13508DB6A635FB2D6A6`。APK v2 签名及 16KB zip 对齐检查通过，沿用上一安装包的 Android Debug 证书以便覆盖测试。已从安装包实际提取 `mipmap/app_icon` 对应的 `res/W5.png`，确认是 RoomSiege 自定义图标。
+0.1.1 构建成功，0 个构建错误。APK 实际大小 63,212,748 字节；SHA-256：`9E90A57823F349C73E509CEEA70644770FBA40B5039494574968EC3D3F0D6CB1`。APK v2 签名及 16KB zip 对齐检查通过，沿用上一安装包的 Android Debug 证书以便覆盖测试。已从安装包实际提取 `mipmap/app_icon` 对应的 `res/W5.png`，确认是 RoomSiege 自定义图标。
 
-2026-11-20 将本轮源码、测试源码与版本说明整理为一次仓库更新。APK、Unity 缓存与原始测试输出按 `.gitignore` 保留在本地；本次仓库更新不重新打包、不改变已构建 APK 的版本。
+2026-11-20 将本轮源码、测试源码与版本说明整理后，按要求将版本升级为 0.1.1（versionCode 2）并重新打包。APK、Unity 缓存与原始测试输出按 `.gitignore` 保留在本地；本次仅变更版本标识，未重新运行已有 95 项玩法与交互回归，也未部署真机。
 
 ## 真机重点试玩
 

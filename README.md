@@ -18,12 +18,12 @@ RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实�
 
 ## 当前版本
 
-- 版本：`0.1.0`（versionCode `1`），**空间交互与战斗表现优化版**（源码更新：2026-11-20）。
+- 版本：`0.1.1`（versionCode `2`），**MR 体验预览版**（源码更新：2026-11-20）。
 - Android 包名：`com.roomsiege.mr`。
 - Unity：**6000.6.8f1**，Android / ARM64 / IL2CPP / OpenGLES3。
 - PICO Unity Integration SDK：**6.1.1**，OpenXR **1.18.0**。
 
-本轮补齐实体抓取、固定面板、手势射线稳定、战斗特效和柔和配乐，95 项相关检查通过，Android 安装包已构建并检查自定义图标。真实房间读取保留定位就绪等待、服务重连与后台恢复处理。**本轮新版尚待真机确认手部精度、舒适度和性能**；编辑器测试与渲染截图不代替设备验收，宣传图为概念画面。详见 [版本说明](CHANGELOG.md)。
+0.1.1 重新标记并构建空间交互与战斗表现优化版，玩法内容与 0.1.0 相同。相关 95 项检查记录、自定义图标与 APK 检查见 [版本说明](CHANGELOG.md) 和 [优化记录](Docs/Comfort-Polish-2026-11-19.md)。真实房间读取保留定位就绪等待、服务重连与后台恢复处理。**本版本仍待真机确认手部精度、舒适度和性能**；编辑器测试与渲染截图不代替设备验收，宣传图为概念画面。
 
 ## 获取并打开
 
@@ -76,7 +76,7 @@ Docs/            构建说明、版本说明、作品介绍与宣传素材
 
 Unity 菜单 **RoomSiege → Build Android APK**，输出 `Builds/RoomSiege.apk`。图标导出钩子同时设置普通与自适应图标，避免回退为 Unity 默认图标。
 
-本轮交付使用 **RoomSiege → Build Spatial Polish APK**（批处理入口 `RoomSiegeReleaseBuild.Build`），输出 `Builds/RoomSiege-Comfort-2026-11-19.apk`。该入口检查购买模式、关闭开发调试并应用自定义图标。
+本轮交付使用 **RoomSiege → Build Spatial Polish APK**（批处理入口 `RoomSiegeReleaseBuild.Build`），输出 `Builds/RoomSiege-0.1.1.apk`。该入口检查购买模式、关闭开发调试并应用自定义图标。
 
 EditMode 测试位于各模块的 `Tests/EditMode` 以及 `Assets/UI/Tests/EditMode`。通过 **Window → General → Test Runner → EditMode** 运行。本轮检查覆盖面板、实际 XRI 选择 / 释放事务、OpenXR 输入、部署格、道具库存、UI 布局、模型和 HRTF 音频输出，合计 95 项通过。原始测试结果与安装包属于本地输出，不随源码提交；检查摘要及重测重点见 [本轮记录](Docs/Comfort-Polish-2026-11-19.md)。历史兼容记录见 [Unity 6 兼容记录](Docs/Unity6Compatibility-2026-11-06.md)。
 

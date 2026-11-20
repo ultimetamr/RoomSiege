@@ -7,7 +7,7 @@ using UnityEngine;
 
 public static class RoomSiegeReleaseBuild
 {
-    public const string Output="Builds/RoomSiege-Comfort-2026-11-19.apk";
+    public const string Output="Builds/RoomSiege-0.1.1.apk";
     [MenuItem("RoomSiege/Build Spatial Polish APK")]
     public static void Build()
     {
