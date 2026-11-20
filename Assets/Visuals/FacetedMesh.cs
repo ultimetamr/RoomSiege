@@ -18,18 +18,51 @@ namespace RoomSiege.Visuals
         public FacetedMesh(string name,bool dynamic=false)
         {Mesh=new Mesh{name=name};if(dynamic)Mesh.MarkDynamic();}
         public void Clear(){vertices.Clear();triangles.Clear();colors.Clear();uvs.Clear();}
+        public void Taper(Vector3 center,float lowerRadius,float upperRadius,float height,Quaternion rotation,Color color,int sides=12)
+        {
+            var m=Matrix4x4.TRS(center,rotation,Vector3.one);
+            for(int i=0;i<sides;i++)
+            {
+                float a=i*Mathf.PI*2/sides,b=(i+1)*Mathf.PI*2/sides;
+                var lowA=new Vector3(Mathf.Cos(a)*lowerRadius,-height*.5f,Mathf.Sin(a)*lowerRadius);
+                var lowB=new Vector3(Mathf.Cos(b)*lowerRadius,-height*.5f,Mathf.Sin(b)*lowerRadius);
+                var topA=new Vector3(Mathf.Cos(a)*upperRadius,height*.5f,Mathf.Sin(a)*upperRadius);
+                var topB=new Vector3(Mathf.Cos(b)*upperRadius,height*.5f,Mathf.Sin(b)*upperRadius);
+                Face(m,lowA,topA,topB,lowB,color);
+                Triangle(m,Vector3.up*height*.5f,topB,topA,color);
+                Triangle(m,Vector3.down*height*.5f,lowA,lowB,color);
+            }
+        }
+        public void Ring(Vector3 center,float radius,float thickness,float height,Quaternion rotation,Color color,int sides=24)
+        {
+            var m=Matrix4x4.TRS(center,rotation,Vector3.one);float inner=Mathf.Max(.001f,radius-thickness);
+            for(int i=0;i<sides;i++)
+            {
+                float a=i*Mathf.PI*2/sides,b=(i+1)*Mathf.PI*2/sides;
+                var oa=new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);
+                var ob=new Vector3(Mathf.Cos(b)*radius,0,Mathf.Sin(b)*radius);
+                var ia=oa*(inner/radius);var ib=ob*(inner/radius);var h=Vector3.up*height*.5f;
+                Face(m,oa-h,oa+h,ob+h,ob-h,color);Face(m,ib-h,ib+h,ia+h,ia-h,color);
+                Face(m,ia+h,ib+h,ob+h,oa+h,color);Face(m,ib-h,ia-h,oa-h,ob-h,color);
+            }
+        }
         public void Box(Vector3 center,Vector3 size,Quaternion rotation,Color color)
         {
             var matrix=Matrix4x4.TRS(center,rotation,size);
-            // Clockwise top/bottom fans and independently shaded chamfered side faces.
+            // Three-dimensional bevels catch the fixed key light, including the top edges.
             for(int side=0;side<8;side++)
             {
                 int next=(side+1)%8;
                 Vector2 a=outline[side],b=outline[next];
-                Face(matrix,new Vector3(a.x,-.5f,a.y),new Vector3(a.x,.5f,a.y),
-                    new Vector3(b.x,.5f,b.y),new Vector3(b.x,-.5f,b.y),color);
-                Triangle(matrix,new Vector3(0,.5f,0),new Vector3(b.x,.5f,b.y),new Vector3(a.x,.5f,a.y),color);
-                Triangle(matrix,new Vector3(0,-.5f,0),new Vector3(a.x,-.5f,a.y),new Vector3(b.x,-.5f,b.y),color);
+                const float inset=.88f,shoulder=.38f;
+                Face(matrix,new Vector3(a.x,-shoulder,a.y),new Vector3(a.x,shoulder,a.y),
+                    new Vector3(b.x,shoulder,b.y),new Vector3(b.x,-shoulder,b.y),color);
+                Face(matrix,new Vector3(a.x,shoulder,a.y),new Vector3(a.x*inset,.5f,a.y*inset),
+                    new Vector3(b.x*inset,.5f,b.y*inset),new Vector3(b.x,shoulder,b.y),color);
+                Face(matrix,new Vector3(a.x*inset,-.5f,a.y*inset),new Vector3(a.x,-shoulder,a.y),
+                    new Vector3(b.x,-shoulder,b.y),new Vector3(b.x*inset,-.5f,b.y*inset),color);
+                Triangle(matrix,new Vector3(0,.5f,0),new Vector3(b.x*inset,.5f,b.y*inset),new Vector3(a.x*inset,.5f,a.y*inset),color);
+                Triangle(matrix,new Vector3(0,-.5f,0),new Vector3(a.x*inset,-.5f,a.y*inset),new Vector3(b.x*inset,-.5f,b.y*inset),color);
             }
         }
         private void Face(Matrix4x4 m,Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color color)

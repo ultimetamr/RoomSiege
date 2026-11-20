@@ -13,6 +13,7 @@ namespace RoomSiege.Towers
         {for(int i=0;i<count;i++){float a=i*Mathf.PI*2/count,b=(i+1)*Mathf.PI*2/count;Rod(mesh,rotation*new Vector3(Mathf.Cos(a)*radius,y,Mathf.Sin(a)*radius),rotation*new Vector3(Mathf.Cos(b)*radius,y,Mathf.Sin(b)*radius),.006f);}}
         public static void Build(FacetedMesh mesh,string id,int level)
         {
+            DetailMount(mesh,id,level);
             Part(mesh,new Vector3(0,-.105f,0),new Vector3(.13f,.025f,.13f),Quaternion.Euler(0,45,0));
             Part(mesh,new Vector3(0,-.06f,0),new Vector3(.04f,.07f,.045f),Quaternion.identity);
             switch(id)
@@ -63,6 +64,23 @@ namespace RoomSiege.Towers
                     for(int i=0;i<level+2;i++){var r=Quaternion.Euler(0,i*360f/(level+2),0);Part(mesh,r*new Vector3(.065f,.025f,.015f),new Vector3(.12f,.012f,.026f),r);Rod(mesh,r*new Vector3(.03f,.035f,.025f),r*new Vector3(.13f,.035f,.025f),.004f);}
                     Orbit(mesh,.035f,.045f,Quaternion.identity,6);break;
             }
+        }
+        public static void DetailMount(FacetedMesh mesh,string id,int level)
+        {
+            var armor=new Color(.38f,.58f,.68f,1);var glow=new Color(1,1,1,0);
+            float y=id=="Trap"?-.007f:-.093f;
+            mesh.Taper(new Vector3(0,y,0),.083f,.065f,.022f,Quaternion.identity,armor,12);
+            mesh.Ring(new Vector3(0,y+.013f,0),.067f,.003f,.003f,Quaternion.identity,glow);
+            for(int side=-1;side<=1;side+=2)
+            {
+                // Segmented armor feet and recessed service vents keep the family coherent.
+                Part(mesh,new Vector3(side*.068f,y-.009f,.035f),new Vector3(.026f,.018f,.046f),Quaternion.Euler(0,-side*25,0));
+                for(int i=0;i<3;i++)Part(mesh,new Vector3(side*.045f,y+.018f,(i-1)*.019f),new Vector3(.009f,.005f,.007f),Quaternion.identity,true);
+            }
+            if(id=="Sniper"||id=="Scatter"||id=="Flame"||id=="Railgun"||id=="Sunder")
+                for(int i=0;i<2+level;i++)mesh.Ring(new Vector3(0,0,.055f+i*.021f),.025f,.004f,.006f,Quaternion.Euler(90,0,0),armor,12);
+            else if(id=="Cryo"||id=="Beacon"||id=="Disruptor"||id=="Gravity"||id=="Prism")
+                mesh.Taper(new Vector3(0,.015f,0),.026f,.008f,.075f,Quaternion.identity,glow,6);
         }
     }
 }

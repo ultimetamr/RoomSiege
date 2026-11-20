@@ -27,8 +27,9 @@ namespace RoomSiege.UI
         public event Action PlacementCancelRequested;
         private CanvasGroup[] placementGroups;
         private Canvas placementHud;
-        private Text placementHint;
+        private Text placementHint, placementGold;
         private Canvas calibrationHud;
+        private GameObject coreCommand;
         private Text calibrationHint;
         private float nextCalibrationPreview;
         public FirstRunTutorial Tutorial { get; } = new FirstRunTutorial();
@@ -107,6 +108,7 @@ namespace RoomSiege.UI
             RegisterContent(main.transform.Find("Main Battlefield background").gameObject,GameState.MENU,GameState.SCAN,GameState.RESULT);
             main.transform.Find("Main Battlefield background").GetComponent<Image>().color=RoomSiegeStyle.Overlay;
             MenuKeyArt(main.transform.Find("Main Battlefield background"));
+            GameUiChrome.Trim(main.transform.Find("Main Battlefield background"),material);
             title = Label(main.transform,"Title","RoomSiege",new Vector2(0,194),new Vector2(780,52),30);
             title.fontSize=32;title.color=RoomSiegeStyle.Text;
             var emblem=Rect(main.transform,"RoomSiege brand emblem",new Vector2(-390,194),new Vector2(42,42)).AddComponent<RawImage>();
@@ -126,6 +128,11 @@ namespace RoomSiege.UI
             MakeButton(menu.transform,"新手教学 / 重新学习",new Vector2(-207,-85),new Vector2(310,42),StartTutorial);
             RoomSiegeStyle.AddRule(menu.transform,material,new Vector2(0,-179),new Vector2(730,1),RoomSiegeStyle.Rule);
             RegisterContent(menu,GameState.MENU);
+            GameUiChrome.Surface(menu.transform,"Hero text backing",new Vector2(200,25),new Vector2(352,190),new Color(.015f,.028f,.04f,.72f),material);
+            var hero=Label(menu.transform,"Menu hero","你的房间\n最后一道防线",new Vector2(200,45),new Vector2(310,130),34);
+            hero.fontSize=38;hero.alignment=TextAnchor.MiddleLeft;
+            var heroSub=Label(menu.transform,"Menu hero caption","抓取部署  ·  转腕布防  ·  守护核心",new Vector2(200,-48),new Vector2(310,36),18);
+            heroSub.alignment=TextAnchor.MiddleLeft;heroSub.color=RoomSiegeStyle.Muted;
 
             var setup=Rect(main.transform,"Room setup page",Vector2.zero,new Vector2(820,380));
             scanStatus=Label(setup.transform,"Scan status","正在读取房间…",new Vector2(0,115),new Vector2(790,80),18);
@@ -186,9 +193,11 @@ namespace RoomSiege.UI
             placementGroups=new CanvasGroup[Panels.Length];
             for(int i=0;i<Panels.Length;i++)placementGroups[i]=Panels[i].gameObject.AddComponent<CanvasGroup>();
             // A compact strip above the battlefield remains reachable without covering floor cells.
-            placementHud=Panel("Placement HUD",new Vector2(0,.56f),new Vector2(740,108),camera,false);
-            Image(placementHud.transform,"Placement glass",Vector2.zero,new Vector2(740,108),RoomSiegeStyle.Glass);
-            placementHint=Label(placementHud.transform,"Placement hint","",new Vector2(-94,0),new Vector2(530,94),19);
+            placementHud=Panel("Placement HUD",new Vector2(0,.44f),new Vector2(740,92),camera,false);
+            Image(placementHud.transform,"Placement glass",Vector2.zero,new Vector2(740,92),RoomSiegeStyle.Glass);
+            placementGold=Label(placementHud.transform,"Placement gold","",new Vector2(-270,0),new Vector2(160,76),28);
+            placementGold.fontSize=32;placementGold.color=RoomSiegeStyle.Gold;
+            placementHint=Label(placementHud.transform,"Placement hint","",new Vector2(10,0),new Vector2(370,76),22);
             MakeButton(placementHud.transform,"取消放置",new Vector2(270,0),new Vector2(164,48),()=>
             {WorldInputPointer.ConsumePagePress();PlacementCancelRequested?.Invoke();});
             placementHud.gameObject.SetActive(false);
@@ -200,6 +209,10 @@ namespace RoomSiege.UI
             calibrationHud.gameObject.SetActive(false);
             Follower.Initialize(camera,group,Panels);
             AttachManager();AttachScanner();RefreshPhaseVisibility();
+            var command=new GameObject("Core command beacon",typeof(RectTransform));
+            command.AddComponent<CoreCommandBeacon>().Initialize(this);
+            command.transform.SetParent(transform.parent,true);
+            coreCommand=command;
             Debug.Log("[RoomSiege.UI] Phase pages ready: Menu / Room setup / Build / Battle / Result.");
             Debug.Log($"[RoomSiege.UI] Clarity: glyphDensity={WorldUiSampling.GlyphDensity}, quality={QualitySettings.names[QualitySettings.GetQualityLevel()]}, pipeline={UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?.name}, MSAA={QualitySettings.antiAliasing}, cameraMSAA={camera.allowMSAA}");
         }
@@ -226,13 +239,14 @@ namespace RoomSiege.UI
             }
             Label(right,"Info hint","",new Vector2(0,-197),new Vector2(270,40),18);
             hudGlass=Image(top,"HUD glass",Vector2.zero,new Vector2(770,88),RoomSiegeStyle.Glass).gameObject;
-            RoomSiegeStyle.AddRule(hudGlass.transform,material,new Vector2(30,0),new Vector2(1,42),RoomSiegeStyle.Rule);
-            RoomSiegeStyle.AddRule(hudGlass.transform,material,new Vector2(195,0),new Vector2(1,42),RoomSiegeStyle.Rule);
+            RoomSiegeStyle.AddRule(hudGlass.transform,material,new Vector2(-40,0),new Vector2(1,42),RoomSiegeStyle.Rule);
+            RoomSiegeStyle.AddRule(hudGlass.transform,material,new Vector2(145,0),new Vector2(1,42),RoomSiegeStyle.Rule);
+            Image(hudGlass.transform,"Gold highlight",new Vector2(266,0),new Vector2(214,76),new Color(.19f,.14f,.07f,.78f));
             var ring=Rect(top,"Progress ring",new Vector2(-333,0),new Vector2(60,60)).AddComponent<ProgressRingGraphic>();
             ring.material=material;ring.color=RoomSiegeStyle.Friendly;ring.raycastTarget=false;
-            Label(top,"Progress label","",new Vector2(-130,0),new Vector2(318,78),22);
-            hudLife=Label(top,"HUD life","生命  —",new Vector2(111,0),new Vector2(140,70),22).gameObject;
-            var gold=Label(top,"HUD gold","金币  —",new Vector2(285,0),new Vector2(174,70),22);gold.color=RoomSiegeStyle.Gold;hudGold=gold.gameObject;
+            Label(top,"Progress label","",new Vector2(-174,0),new Vector2(250,78),22);
+            hudLife=Label(top,"HUD life","生命  —",new Vector2(53,0),new Vector2(170,70),22).gameObject;
+            var gold=Label(top,"HUD gold","金币  —",new Vector2(266,0),new Vector2(214,78),22);gold.color=RoomSiegeStyle.Gold;hudGold=gold.gameObject;
             foreach(Transform child in left)RegisterContent(child.gameObject,GameState.BUILD);
             foreach(Transform child in right)RegisterContent(child.gameObject,GameState.BUILD,GameState.WAVE);
             foreach(Transform child in top)RegisterContent(child.gameObject,GameState.BUILD,GameState.WAVE);
@@ -276,17 +290,16 @@ namespace RoomSiege.UI
         }
         private void BuildTutorial(Transform top)
         {
-            tutorialBanner=Rect(top,"First run tutorial",Vector2.zero,new Vector2(790,206));
-            Image(tutorialBanner.transform,"Tutorial glass",Vector2.zero,new Vector2(790,206),RoomSiegeStyle.Overlay,true);
-            tutorialTitle=Label(tutorialBanner.transform,"Tutorial step","",new Vector2(-85,65),new Vector2(570,38),26);
+            tutorialBanner=Rect(top,"First run tutorial",Vector2.zero,new Vector2(790,136));
+            Image(tutorialBanner.transform,"Tutorial glass",Vector2.zero,new Vector2(790,136),RoomSiegeStyle.Overlay,true);
+            tutorialTitle=Label(tutorialBanner.transform,"Tutorial step","",new Vector2(-85,37),new Vector2(570,38),26);
             tutorialTitle.color=RoomSiegeStyle.Friendly;
-            tutorialBody=Label(tutorialBanner.transform,"Tutorial instruction","",new Vector2(0,4),new Vector2(750,84),22);
-            var dismiss=MakeButton(tutorialBanner.transform,"跳过教学",new Vector2(301,65),new Vector2(162,38),()=>
+            tutorialBody=Label(tutorialBanner.transform,"Tutorial instruction","",new Vector2(-110,-21),new Vector2(530,54),22);
+            var dismiss=MakeButton(tutorialBanner.transform,"跳过教学",new Vector2(301,37),new Vector2(162,38),()=>
             {WorldInputPointer.ConsumePagePress();Tutorial.Skip();RefreshTutorial();});
             tutorialDismissLabel=dismiss.GetComponentInChildren<Text>();
-            tutorialDefer=MakeButton(tutorialBanner.transform,"稍后升级",new Vector2(260,-68),new Vector2(228,40),()=>
+            tutorialDefer=MakeButton(tutorialBanner.transform,"稍后升级",new Vector2(270,-24),new Vector2(200,40),()=>
             {WorldInputPointer.ConsumePagePress();Tutorial.DeferUpgrade();RefreshTutorial();});
-            Label(tutorialBanner.transform,"Tutorial footer","提示不暂停 · 可在主菜单重新学习",new Vector2(-124,-68),new Vector2(505,32),18);
             Tutorial.Changed+=TutorialChanged;
             Tutorial.Concluded+=TutorialConcluded;
             tutorialProgressRing=top.Find("Progress ring").gameObject;
@@ -378,6 +391,7 @@ namespace RoomSiege.UI
             RefreshPanelInteraction();
             if(placementHud!=null)placementHud.gameObject.SetActive(active);
             if(placementHint!=null)placementHint.text=hint;
+            if(placementGold!=null)placementGold.text=(manager!=null?manager.Coins:0)+" G";
         }
         private void RefreshPanelInteraction()
         {
@@ -448,6 +462,7 @@ namespace RoomSiege.UI
             AttachManager();AttachScanner();RefreshSetup();
             UpdateCalibrationInput();
             RefreshWorldPresentation();
+            if(PlacementMode&&placementGold!=null&&manager!=null)placementGold.text=manager.Coins+" G";
             if(PlacementMode&&((DisplayedState!=GameState.BUILD&&DisplayedState!=GameState.WAVE)||Navigation.HasOpenPage))SetPlacementMode(false);
             if(Tutorial.Step==TutorialStep.Completed&&tutorialBanner!=null&&tutorialBanner.activeInHierarchy&&!Follower.IsPaused)
             {tutorialCompletedSeconds+=Time.unscaledDeltaTime;if(tutorialCompletedSeconds>=10f)Tutorial.Cancel();}
@@ -555,7 +570,11 @@ namespace RoomSiege.UI
             go.GetComponent<RectTransform>().sizeDelta=pixels;
             var canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=camera;
             WorldUiSampling.Configure(canvas);
-            if(background)Image(go.transform,name+" background",Vector2.zero,pixels,RoomSiegeStyle.Glass);
+            if(background)
+            {
+                var surface=Image(go.transform,name+" background",Vector2.zero,pixels,RoomSiegeStyle.Glass);
+                if(name!="Main Battlefield")GameUiChrome.Trim(surface.transform,material);
+            }
             return canvas;
         }
         private Image Image(Transform parent,string name,Vector2 position,Vector2 size,Color color,bool raycast=false)
@@ -592,6 +611,7 @@ namespace RoomSiege.UI
         }
         private void OnDestroy()
         {
+            if(coreCommand!=null){if(Application.isPlaying)Destroy(coreCommand);else DestroyImmediate(coreCommand);}
             if(roomVisuals!=null)roomVisuals.SetPresentationVisible(true);
             if(scanner!=null)scanner.ViewChanged-=RefreshScan;
             if(manager!=null)manager.StateChanged-=StateChanged;

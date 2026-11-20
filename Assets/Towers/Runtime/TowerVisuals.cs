@@ -54,10 +54,20 @@ namespace RoomSiege.Towers
         private AdvancedWeaponFx advancedFx;
         private ArsenalWeaponFx arsenalFx;
         private LineRenderer skinCrown,powerRing;
+        private LineRenderer interactionRing;
+        private LineRenderer beamGlow,beamSpiral;
+        private HolographicCombatFx impactFx;
+        private float lastImpact=-10;
+        private Vector3 tracerStart,tracerEnd;
+        private float tracerAt;
+        public bool IsManipulated {get;set;}
+        public void SetHovered(bool hovered)
+        {if(interactionRing!=null)interactionRing.enabled=hovered||IsManipulated;}
         public void Build(TowerInstance tower, Material material)
         {
             Tower = tower; transform.position = tower.Cell.Center;
             trapExplosions=GetComponentInParent<TrapExplosionVisuals>();
+            impactFx=GetComponentInParent<HolographicCombatFx>();
             Color color = TowerVisuals.ColorFor(tower);
             levels = new LineRenderer[3];
             for (int i=0;i<3;i++)
@@ -70,6 +80,13 @@ namespace RoomSiege.Towers
             BuildWireframe(tower.Definition.id,material,color);
             var collider=gameObject.AddComponent<BoxCollider>(); collider.center=new Vector3(0,.12f,0); collider.size=new Vector3(.28f,.26f,.28f);
             shot=TowerVisuals.Line(transform,"Holographic fire",material,color,.006f); shot.useWorldSpace=true; shot.positionCount=2; shot.enabled=false;
+            if(tower.Definition.id=="Laser"||tower.Definition.id=="Railgun"||tower.Definition.id=="Prism")
+            {
+                beamGlow=TowerVisuals.Line(transform,"Soft beam sheath",material,RoomSiegeStyle.Alpha(color,.18f),.025f);
+                beamGlow.useWorldSpace=true;beamGlow.positionCount=2;beamGlow.enabled=false;
+                beamSpiral=TowerVisuals.Line(transform,"Beam energy helix",material,RoomSiegeStyle.Alpha(color,.65f),.003f);
+                beamSpiral.useWorldSpace=true;beamSpiral.positionCount=18;beamSpiral.enabled=false;
+            }
             if(tower.Skin!=null)
             {
                 skinCrown=TowerVisuals.Ring(transform,"Skin circuit "+tower.Skin.rarity,material,color,.145f,.007f);
@@ -78,6 +95,8 @@ namespace RoomSiege.Towers
                 BuildSkinSignature(material,color);
             }
             powerRing=TowerVisuals.Ring(transform,"Enchantment and overload",material,TowerVisuals.Blue,.16f,.006f);powerRing.enabled=false;
+            interactionRing=TowerVisuals.Ring(transform,"Touch / grip affordance",material,RoomSiegeStyle.Friendly,.185f,.004f);
+            interactionRing.transform.localPosition=Vector3.up*.018f;interactionRing.enabled=false;
             if(tower.Definition.id=="Tesla"||tower.Definition.id=="Mortar"){advancedFx=gameObject.AddComponent<AdvancedWeaponFx>();advancedFx.Build(material,tower);}
             if(RoomSiege.Data.WeaponRoster.IsNew(tower.Definition.id)){arsenalFx=gameObject.AddComponent<ArsenalWeaponFx>();arsenalFx.Build(tower,material);}
             Refresh();
@@ -86,7 +105,7 @@ namespace RoomSiege.Towers
         public void Refresh()
         {
             if (Tower == null) return;
-            transform.position=Tower.Cell.Center;
+            if(!IsManipulated)transform.SetPositionAndRotation(Tower.Cell.Center,Quaternion.Euler(0,Tower.PlacementYaw,0));
             Color color=TowerVisuals.ColorFor(Tower);
             foreach(var level in levels) { level.startColor=color; level.endColor=color; }
             foreach(var detail in details) { detail.startColor=color; detail.endColor=color; }
@@ -192,6 +211,30 @@ namespace RoomSiege.Towers
         }
         public void Fire(Vector3 start,Vector3 end,bool continuous)
         {
+            string id=Tower.Definition.id;
+            Color tint=Tower.FrostEnchanted?RoomSiegeStyle.Frost:TowerVisuals.ColorFor(Tower);
+            if(machineGun!=null)start=machineGun.MuzzlePosition;
+            if(beamGlow!=null)
+            {
+                beamGlow.enabled=beamSpiral.enabled=true;beamGlow.SetPosition(0,start);beamGlow.SetPosition(1,end);
+                var direction=(end-start).normalized;var side=Vector3.Cross(direction,Vector3.up).normalized;
+                if(side.sqrMagnitude<.01f)side=Vector3.right;
+                var up=Vector3.Cross(direction,side);
+                for(int i=0;i<18;i++)
+                {
+                    float t=i/17f,a=t*Mathf.PI*5-Time.time*7;
+                    beamSpiral.SetPosition(i,Vector3.Lerp(start,end,t)+(side*Mathf.Cos(a)+up*Mathf.Sin(a))*.012f*Mathf.Sin(t*Mathf.PI));
+                }
+            }
+            if(Time.time-lastImpact>=(id=="Frost"?.7f:continuous?.18f:.055f))
+            {
+                lastImpact=Time.time;
+                if(id=="Frost")impactFx?.Emit(Tower.Cell.Center+Vector3.up*.028f,RoomSiegeStyle.Frost,Tower.Range,true);
+                else if(!RoomSiege.Data.WeaponRoster.IsSupport(id)&&id!="Trap")
+                    impactFx?.Emit(end,tint,id=="Mortar"||id=="Missile"?.28f:id=="Scatter"?.13f:.075f);
+                if(id=="MG")impactFx?.Emit(start,RoomSiegeStyle.Gold,.045f);
+            }
+            shotUntil=Time.time+(continuous?.07f:.12f);
             if(arsenalFx!=null){arsenalFx.Fire(start,end,continuous);if(continuous||Time.time-lastAdvancedAudio>.08f){lastAdvancedAudio=Time.time;AudioFired?.Invoke(this,Tower.Cell.Center+Vector3.up*.16f,continuous);}return;}
             if(advancedFx!=null)
             {advancedFx.Impact(start,end);if(Time.time-lastAdvancedAudio>.05f){lastAdvancedAudio=Time.time;AudioFired?.Invoke(this,Tower.Definition.id=="Mortar"?end:Tower.Cell.Center+Vector3.up*.16f,false);}return;}
@@ -203,10 +246,10 @@ namespace RoomSiege.Towers
             }
             if(machineGun!=null){machineGun.Fire();start=machineGun.MuzzlePosition;}
             bool drawBeam=Tower==null||Tower.Definition.id!="Frost";
-            if(drawBeam){shot.SetPosition(0,start);shot.SetPosition(1,end);shot.enabled=true;}
+            if(drawBeam){shot.SetPosition(0,start);shot.SetPosition(1,end);shot.enabled=true;tracerStart=start;tracerEnd=end;tracerAt=Time.time;}
             beam=continuous&&drawBeam;shotUntil=Time.time+(continuous?.06f:.1f); AudioFired?.Invoke(this,start,continuous);
         }
-        public void StopFire() { if(shot!=null && beam) shot.enabled=false; AudioStopped?.Invoke(this); }
+        public void StopFire() { if(shot!=null && beam) shot.enabled=false;if(beamGlow!=null)beamGlow.enabled=beamSpiral.enabled=false; AudioStopped?.Invoke(this); }
         private void Update()
         {
             var panels=RoomSiege.UI.WorldPanelHost.Instance;
@@ -223,7 +266,14 @@ namespace RoomSiege.Towers
             if(paused)return;
             if(machineGun!=null)machineGun.Tick(Time.deltaTime);
             arsenalFx?.Tick(Time.deltaTime);
+            if(machineGun!=null&&shot.enabled)
+            {
+                float t=Mathf.Clamp01((Time.time-tracerAt)/.10f);
+                shot.SetPosition(0,Vector3.Lerp(tracerStart,tracerEnd,Mathf.Max(0,t-.32f)));
+                shot.SetPosition(1,Vector3.Lerp(tracerStart,tracerEnd,t));
+            }
             if(shot!=null && Time.time>shotUntil)shot.enabled=false;
+            if(beamGlow!=null&&Time.time>shotUntil)beamGlow.enabled=beamSpiral.enabled=false;
         }
     }
 }

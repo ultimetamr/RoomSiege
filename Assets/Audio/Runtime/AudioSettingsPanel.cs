@@ -15,6 +15,7 @@ namespace RoomSiege.Audio
         private Image musicTrack,musicThumb;
         private Text coreLabel;
         private Text auditionLabel;
+        private Text musicLevel;
         private Button auditionButton;
         private GameObject settings;
         private GameObject toggle;
@@ -59,6 +60,10 @@ namespace RoomSiege.Audio
             RoomSiegeStyle.PrimaryButton(auditionButton);
             auditionLabel=auditionButton.GetComponentInChildren<Text>();
             auditionButton.onClick.AddListener(director.AuditionSounds);
+            var level=Rect(settings.transform,"Music level",new Vector2(0,-198),new Vector2(360,30)).AddComponent<Text>();
+            level.font=sample.font;level.material=sample.material;RoomSiegeStyle.StyleText(level,18);level.alignment=TextAnchor.MiddleCenter;level.raycastTarget=false;musicLevel=level;
+            CreateButton(settings.transform,"音量 −",new Vector2(-255,-198),new Vector2(136,34),sample).onClick.AddListener(()=>director.ChangeMusicLevel(-.04f));
+            CreateButton(settings.transform,"音量 +",new Vector2(255,-198),new Vector2(136,34),sample).onClick.AddListener(()=>director.ChangeMusicLevel(.04f));
             var coreHint=Rect(settings.transform,"Core hint",new Vector2(0,-225),new Vector2(776,26)).AddComponent<Text>();
             coreHint.font=sample.font;coreHint.material=sample.material;RoomSiegeStyle.StyleText(coreHint,17);
             coreHint.fontSize=16;coreHint.alignment=TextAnchor.MiddleCenter;coreHint.raycastTarget=false;
@@ -71,6 +76,7 @@ namespace RoomSiege.Audio
         public void Refresh()
         {
             if(musicLabel!=null)musicLabel.text=director.MusicEnabled?"开启":"关闭";
+            if(musicLevel!=null)musicLevel.text=$"音乐音量  {director.MusicLevel:P0}";
             if(musicTrack!=null)musicTrack.color=director.MusicEnabled?RoomSiegeStyle.Selected:RoomSiegeStyle.Rule;
             if(musicThumb!=null)musicThumb.rectTransform.anchoredPosition=new Vector2(director.MusicEnabled?75:55,0);
             if(auditionLabel!=null)auditionLabel.text=director.AuditionStatus??"试听：点击 / 四塔 / 号角 / 音乐";

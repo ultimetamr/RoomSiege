@@ -121,7 +121,7 @@ namespace RoomSiege.Waves
             ApplyProgress();
         }
 
-        private void CoinsChanged(int value) { if (gold != null) gold.text = "金币\n" + value + "G";if(hudGold!=null)hudGold.text="金币\n"+value+" G"; }
+        private void CoinsChanged(int value) { if (gold != null) gold.text = "金币\n" + value + "G";if(hudGold!=null)hudGold.text="<size=16>可用金币</size>\n<size=36><b>"+value+" G</b></size>"; }
         private void LivesChanged(float value)
         {
             lastLifeLoss=Mathf.Max(0,previousLives-value);previousLives=value;

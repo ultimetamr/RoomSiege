@@ -50,6 +50,14 @@ namespace RoomSiege.Towers
         private bool simulatedGaze;
         private TowerInstance selected;
         private bool ready;
+        private Object spatialOwner;
+        private TowerInstance movingTower;
+        private GridCell spatialCell;
+        private bool spatialValid;
+        private string spatialReason;
+        private TowerDeploymentFx deploymentFx;
+        private HolographicCombatFx combatFx;
+        public bool SpatialManipulationActive=>spatialOwner!=null;
         public bool CanAct => ready && !panels.Follower.IsPaused && (manager.State==GameState.BUILD || manager.State==GameState.WAVE);
         public string PendingTowerId => pending;
         public System.Func<Ray,bool> ExternalWorldTap {get;set;}
@@ -81,6 +89,8 @@ namespace RoomSiege.Towers
             hologram=new Material(Resources.Load<Shader>("RoomSiegeHologram")){name="RoomSiege tower holograms"};
             RoomSiege.Visuals.RoomSiegeStyle.ApplyWorldDetail(hologram);
             trapExplosions=gameObject.AddComponent<TrapExplosionVisuals>();trapExplosions.Build(hologram);
+            deploymentFx=gameObject.AddComponent<TowerDeploymentFx>();deploymentFx.Initialize(hologram);
+            combatFx=gameObject.AddComponent<HolographicCombatFx>();combatFx.Initialize(hologram);
             ghost=TowerVisuals.Ring(transform,"Placement preview",hologram,TowerVisuals.Blue,.18f,.01f);ghost.gameObject.SetActive(false);
             invalid=TowerVisuals.Ring(transform,"Invalid red feedback",hologram,TowerVisuals.Red,.2f,.015f);invalid.gameObject.SetActive(false);
             ui=gameObject.AddComponent<TowerPanelUi>();ui.Initialize(this,panels,hologram);
@@ -127,14 +137,17 @@ namespace RoomSiege.Towers
         }
         private void ResetCampaign()
         {
+            if(spatialOwner!=null)CancelSpatial(spatialOwner);
             pending=null;selected=null;Focus.Clear();ClearStubs();ui.HideUpgrade();
             Placement.ResetCampaign();ghost.gameObject.SetActive(false);invalid.gameObject.SetActive(false);
             trapExplosions.Clear();
+            combatFx.Clear();
             leftTrigger=rightTrigger=false;
             SetStatus("选择左侧防御塔 → 点蓝色格部署；布防完成后开始第一波");
         }
         public bool CanChoose(string id,out string reason)
         {
+            if(SpatialManipulationActive){reason="请先松开手中的武器";return false;}
             if(!CanAct||panels.Navigation.HasOpenPage||panels.DisplayedState!=GameState.BUILD)
             {reason="请打开建造栏，或关闭暂停/功能页后再选择";return false;}
             return Placement.CanPurchase(id,out reason);
@@ -144,12 +157,93 @@ namespace RoomSiege.Towers
             SuppressTap();
             if(!CanChoose(id,out string reason))
             {pending=null;ghost.gameObject.SetActive(false);SetStatus(reason);return false;}
-            pending=id;selected=null;ui.HideUpgrade();SetStatus("选塔免费，蓝格建新塔；点已有塔打开升级，不重复扣造价\n"+TowerStrategyHints.For(id));
+            pending=id;selected=null;ui.HideUpgrade();SetStatus("指向蓝格部署 · 落格才扣款");
             return true;
         }
-        public void Cancel(){ExternalCancelled?.Invoke();pending=null;ghost.gameObject.SetActive(false);ui.HideUpgrade();Focus.Clear();SetStatus("已取消 / 清除集火");SuppressTap();}
+        public void Cancel(){ExternalCancelled?.Invoke();if(spatialOwner!=null)CancelSpatial(spatialOwner);pending=null;ghost.gameObject.SetActive(false);deploymentFx?.HidePreview();ui.HideUpgrade();Focus.Clear();SetStatus("已取消 / 清除集火");SuppressTap();}
         public void SuppressTap(){suppressFrame=Time.frameCount;}
         public void SetStatus(string status){Status=status;if(ui!=null)ui.Refresh();Debug.Log("[RoomSiege.Towers] "+status);}
+
+        public bool BeginSpatialPurchase(Object owner,string id)
+        {
+            if(SpatialManipulationActive||ExternalPlacementMode||!Choose(id))return false;
+            spatialOwner=owner;movingTower=null;spatialValid=false;
+            WorldInputPointer.ConsumePagePress();
+            SetStatus("指向蓝格 · 松手部署");
+            return true;
+        }
+        public bool BeginSpatialMove(Object owner,TowerInstance tower)
+        {
+            if(!CanManipulateExisting(tower))return false;
+            spatialOwner=owner;movingTower=tower;pending=null;spatialValid=false;
+            selected=null;ui.HideUpgrade();panels.SetPlacementMode(true,"握住移动 · 转动手腕 · 松手落格\n移动免费，无效落点自动返回原位");
+            WorldInputPointer.ConsumePagePress();SuppressTap();return true;
+        }
+        public bool CanManipulateExisting(TowerInstance tower)=>!SpatialManipulationActive&&!ExternalPlacementMode&&CanAct&&
+            !panels.Navigation.HasOpenPage&&manager.State==GameState.BUILD&&Placement.Active(tower);
+        public bool TryNearInspect(TowerInstance tower)
+        {
+            if(!CanAct||manager.State!=GameState.WAVE||SpatialManipulationActive||ExternalPlacementMode||
+               panels.Navigation.HasOpenPage||!Placement.Active(tower))return false;
+            OpenTowerManagement(tower);WorldInputPointer.ConsumePagePress();SuppressTap();return true;
+        }
+        public bool SpatialContextValid(Object owner)=>owner!=null&&spatialOwner==owner&&CanAct&&
+            !panels.Navigation.HasOpenPage&&!ExternalPlacementMode&&
+            (movingTower==null||manager.State==GameState.BUILD&&Placement.Active(movingTower));
+
+        public void PreviewSpatial(Object owner,Vector3 position,bool near,Transform hand,TowerInstance tower)
+        {
+            if(!SpatialContextValid(owner))return;
+            bool found=near?SpatialPlacementRules.TryUnderHand(Placement.Grid,position,out spatialCell):
+                hand!=null&&TryCell(new Ray(hand.position,hand.forward),out spatialCell,out _);
+            // Pick up at arm's length, then aim without leaning over the floor.
+            if(near&&hand!=null&&(!found||position.y-spatialCell.Center.y>.45f)&&
+                WorldInputPointer.TryAimForPhysical(hand,out var aim)&&TryCell(aim,out var aimedCell,out _))
+            {found=true;spatialCell=aimedCell;}
+            if(found&&near)
+            {
+                Vector3 start=position+Vector3.up*.08f;
+                Vector3 delta=spatialCell.Center-start;
+                if(TryWorldHit(new Ray(start,delta.normalized),Mathf.Max(0,delta.magnitude-.02f),true,out _,true))found=false;
+            }
+            spatialReason="请指向青蓝部署格";
+            spatialValid=found&&(tower!=null?Placement.CanRelocate(tower,spatialCell,out _,out spatialReason):
+                pending!=null&&Placement.CanBuild(pending,spatialCell,out _,out spatialReason));
+            ghost.gameObject.SetActive(true);
+            ghost.transform.position=(found?spatialCell.Center:position)+Vector3.up*.012f;
+            ghost.startColor=ghost.endColor=spatialValid?TowerVisuals.Blue:TowerVisuals.Red;
+            deploymentFx.Preview(found?spatialCell.Center:position,position,spatialValid);
+        }
+        public void ReleaseSpatial(Object owner,Vector3 position,Quaternion rotation,bool near,Transform hand,TowerInstance tower,bool cancelled)
+        {
+            if(spatialOwner!=owner)return;
+            if(!cancelled)PreviewSpatial(owner,position,near,hand,tower);
+            bool valid=!cancelled&&SpatialContextValid(owner)&&spatialValid;
+            string id=pending;float yaw=SpatialPlacementRules.UprightYaw(rotation,tower?.PlacementYaw??0);
+            spatialOwner=null;movingTower=null;pending=null;spatialValid=false;
+            ghost.gameObject.SetActive(false);deploymentFx.HidePreview();
+            bool success=false;TowerInstance placed=tower;string reason=spatialReason;
+            if(valid)
+            {
+                if(tower!=null)success=Placement.TryRelocate(tower,spatialCell,yaw,out reason);
+                else if(id!=null&&Placement.TryBuild(id,spatialCell,out placed,out reason))
+                {Placement.SetFacing(placed,yaw);success=true;}
+            }
+            if(success)
+            {
+                deploymentFx.Emit(placed.Cell.Center,TowerVisuals.ColorFor(placed));
+                SetStatus(tower==null?$"{placed.Definition.displayName} 已部署 · -{placed.Definition.buildCost}G · 余额 {manager.Coins}G":"位置与朝向已保存 · 移动免费");
+            }
+            else SetStatus(cancelled?"追踪或操作已中断，未扣款；已有武器返回原位":reason??"无效落点，未扣款；已有武器返回原位");
+            panels.SetPlacementMode(false);WorldInputPointer.ConsumePagePress();SuppressTap();
+        }
+        public void CancelSpatial(Object owner)
+        {
+            if(spatialOwner!=owner)return;
+            spatialOwner=null;movingTower=null;spatialValid=false;pending=null;
+            if(ghost!=null)ghost.gameObject.SetActive(false);deploymentFx?.HidePreview();
+            if(panels!=null)panels.SetPlacementMode(false);SuppressTap();
+        }
 
         private void Update()
         {
@@ -157,7 +251,7 @@ namespace RoomSiege.Towers
             if(Time.time>redUntil)invalid.gameObject.SetActive(false);
             float dt=CanAct && !panels.Navigation.HasOpenPage?Time.deltaTime:0;
             trapExplosions.Tick(Time.deltaTime,panels.Follower.IsPaused||panels.Navigation.HasOpenPage&&manager.State!=GameState.RESULT);
-            if(manager.State==GameState.MENU||manager.State==GameState.SCAN)trapExplosions.Clear();
+            if(manager.State==GameState.MENU||manager.State==GameState.SCAN){trapExplosions.Clear();combatFx.Clear();}
             targets.Clear();
             assignedTargets.Clear();
             foreach(var stub in stubs)if(stub!=null){stub.Tick(dt,Head);targets.Add(stub);}
@@ -168,7 +262,7 @@ namespace RoomSiege.Towers
                 if(tower.Removed || !views.TryGetValue(tower.Id,out var view) || view==null)continue;
                 if(tower.OverloadRemaining>0)
                 {float lifetime=Placement.Perks.SupplyLifetime("overload");tower.OverloadRemaining+=Mathf.Max(0,lifetime-tower.OverloadLifetimeGranted);tower.OverloadLifetimeGranted=lifetime;}
-                if(Placement.Suspended || !CanAct){view.StopFire();continue;}
+                if(Placement.Suspended || !CanAct||view.IsManipulated){view.StopFire();continue;}
                 var engine=combat[tower.Id];
                 engine.Step(dt,Placement.Grid.SafeZoneCenter,targets,Focus.Focused,Focus.Focused==null?assignedTargets:null);
                 if(Focus.Focused==null&&engine.Target!=null&&engine.Target.IsAlive)assignedTargets.Add(engine.Target);
@@ -189,6 +283,7 @@ namespace RoomSiege.Towers
         }
         private void ProcessPointer()
         {
+            if(SpatialManipulationActive)return;
             if(pending!=null && (panels.DisplayedState!=GameState.BUILD||panels.Navigation.HasOpenPage||!CanAct))
             {pending=null;ghost.gameObject.SetActive(false);ui.Refresh();}
             // Full function pages own input. The inline tower inspector keeps construction available.
@@ -224,7 +319,7 @@ namespace RoomSiege.Towers
             else if(uiBlocked)ghost.gameObject.SetActive(false);
             if((lDown||rDown||mouse) && suppressFrame<Time.frameCount-1 && !uiBlocked && CanAct)
             {
-                bool holding=false;foreach(var ray in rays)if(ray!=null&&ray.hasSelection)holding=true;
+                bool holding=WorldInputPointer.AnySpatialSelection;foreach(var ray in rays)if(ray!=null&&ray.hasSelection)holding=true;
                 if(!holding)Tap(current);
             }
         }
@@ -277,13 +372,13 @@ namespace RoomSiege.Towers
                 // One placement restores the shop; no unexpected repeat purchase on the next tap.
                 selected=null;ui.HideUpgrade();ghost.gameObject.SetActive(false);
                 pending=null;
-                SetStatus($"建造 {tower.Definition.displayName} -{tower.Definition.buildCost}G；余额 {manager.Coins}G。"+
-                    "建造栏已恢复，选择塔卡继续部署");
+                deploymentFx.Emit(tower.Cell.Center,TowerVisuals.ColorFor(tower));
+                SetStatus($"{tower.Definition.displayName} 已部署 · -{tower.Definition.buildCost}G");
                 return true;
             }
             invalid.gameObject.SetActive(true);invalid.transform.position=ghost.transform.position;redUntil=Time.time+.6f;SetStatus(reason);return false;
         }
-        private void OpenTowerManagement(TowerInstance tower)
+        public void OpenTowerManagement(TowerInstance tower)
         {
             pending=null;ghost.gameObject.SetActive(false);selected=tower;panels.SetConstructionOpen(true);ui.ShowUpgrade(selected);
             SetStatus($"已选中 {tower.Definition.displayName} Lv{tower.Level}，可升级或卖出");
@@ -292,12 +387,12 @@ namespace RoomSiege.Towers
         {
             // Moving enemies do not steal a placement tap. Furniture still blocks it.
             bool found=TowerCellPicker.TryPick(Placement.Grid,ray,out cell,out hit,
-                d=>TryWorldHit(ray,Mathf.Max(0,d-.02f),true,out var blocker)&&blocker.collider.GetComponentInParent<TowerView>()==null);
+                d=>TryWorldHit(ray,Mathf.Max(0,d-.02f),true,out _,true));
             if(!found)
             {var floor=new Plane(Vector3.up,new Vector3(0,scanner.CurrentRoom!=null?scanner.CurrentRoom.FloorHeight:0,0));if(floor.Raycast(ray,out float d)&&d<10)hit=ray.GetPoint(d);}
             return found;
         }
-        private bool TryWorldHit(Ray ray,float distance,bool ignoreEnemies,out RaycastHit hit)
+        private bool TryWorldHit(Ray ray,float distance,bool ignoreEnemies,out RaycastHit hit,bool ignoreWeapons=false)
         {
             hit=default;
             if(!ignoreEnemies)return Physics.Raycast(ray,out hit,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -309,6 +404,7 @@ namespace RoomSiege.Towers
             for(int i=0;i<count;i++)
             {
                 var candidate=hits[i];
+                if(ignoreWeapons&&(candidate.collider.GetComponentInParent<TowerView>()!=null||candidate.collider.GetComponentInParent<TowerGrabProxy>()!=null))continue;
                 if(TowerTargetRegistry.FromCollider(candidate.collider)!=null||candidate.distance>=nearest)continue;
                 nearest=candidate.distance;hit=candidate;found=true;
             }
@@ -317,7 +413,7 @@ namespace RoomSiege.Towers
         public void Upgrade(int level)
         {
             SuppressTap();if(!CanAct)return;
-            if(Placement.TryUpgrade(selected,level,out string reason))SetStatus($"{selected.Definition.displayName} Lv{selected.Level}；余额 {manager.Coins}G");else SetStatus(reason);
+            if(Placement.TryUpgrade(selected,level,out string reason)){deploymentFx.Emit(selected.Cell.Center,RoomSiege.Visuals.RoomSiegeStyle.Gold);SetStatus($"{selected.Definition.displayName} Lv{selected.Level}；余额 {manager.Coins}G");}else SetStatus(reason);
         }
         public void Sell()
         {
@@ -333,6 +429,7 @@ namespace RoomSiege.Towers
                 if(!views.TryGetValue(tower.Id,out var view))
                 {
                     var go=new GameObject(tower.Definition.id+" Tower "+tower.Id);go.transform.SetParent(transform,false);view=go.AddComponent<TowerView>();view.Build(tower,hologram);views.Add(tower.Id,view);
+                    go.AddComponent<TowerSpatialManipulator>().Initialize(this,view);
                     var engine=new TowerCombat(tower,Placement.Consume,()=>Placement.Towers);engine.Fired+=view.Fire;engine.Launched+=view.Launch;combat.Add(tower.Id,engine);
                 }
                 view.Refresh();

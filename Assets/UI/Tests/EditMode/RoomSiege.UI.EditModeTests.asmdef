@@ -14,6 +14,8 @@
     "ByteDance.PICO.XR.Spatializer",
     "Unity.ugui",
     "Unity.XR.Interaction.Toolkit",
+    "Unity.InputSystem",
+    "Unity.XR.OpenXR",
     "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [

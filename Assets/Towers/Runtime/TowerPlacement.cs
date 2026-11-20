@@ -76,6 +76,7 @@ namespace RoomSiege.Towers
         public float OverloadControlBonus {get;set;}=.1f;
         public float OverloadOutputMultiplier=>OverloadRemaining>0?OverloadStrength+.25f*(Perks?.Rank("overload",0,true)??0):1;
         public bool FrostEnchanted {get;set;}
+        public float PlacementYaw {get;internal set;}
         public float AuraRateBonus,AuraRangeBonus;
         public float RateMultiplier=>(Skin?.rate??1)*OverloadOutputMultiplier*(1+AuraRateBonus)*(Perks?.WeaponRate(Definition.id)??1);
         public float DamageMultiplier=>(Skin?.damage??1)*(Perks?.WeaponDamage(Definition.id)??1);
@@ -101,6 +102,10 @@ namespace RoomSiege.Towers
         private TowerRouteMap proposedRoutes;
         private GridModel checkedCoreGrid;
         private TowerRouteMap checkedCoreRoutes;
+        private TowerInstance relocationTower;
+        private GridModel relocationGrid;
+        private GridCell relocationCell;
+        private TowerRouteMap relocationRoutes;
         public TowerRouteMap Routes { get; private set; }
         public readonly CampaignPerks Perks=new CampaignPerks();
         public IReadOnlyList<string> WeaponOrder {get;set;}
@@ -192,6 +197,49 @@ namespace RoomSiege.Towers
             towers.Add(tower);
             RebuildRoutes();Changed?.Invoke();
             return true;
+        }
+
+        // A relocation is one transaction: an invalid drop never removes, refunds or buys a tower.
+        public bool CanRelocate(TowerInstance tower,GridCell requested,out GridCell cell,out string reason)
+        {
+            cell=default;
+            if(!Active(tower)){reason="防御塔已移除";return false;}
+            if(!TryCanonical(requested,out cell)){reason="请放在可部署格，避开核心与 Boss 通路";return false;}
+            foreach(var other in towers)
+                if(!other.Removed&&!ReferenceEquals(other,tower)&&SameCell(other.Cell,cell))
+                {reason="此格已有防御塔";return false;}
+            if(Grid.WalkMap!=null&&Grid.SpawnPoints.Count>0)
+            {
+                if(!ReferenceEquals(relocationTower,tower)||!ReferenceEquals(relocationGrid,Grid)||!SameCell(relocationCell,cell)||relocationRoutes==null)
+                {
+                    var others=new List<TowerInstance>();
+                    foreach(var other in towers)if(!ReferenceEquals(other,tower))others.Add(other);
+                    Vector3? obstacle=!tower.Definition.singleUse&&Mathf.Abs(cell.Center.y-Grid.SafeZoneCenter.y)<.35f
+                        ?cell.Center:(Vector3?)null;
+                    relocationRoutes=new TowerRouteMap(Grid,others,obstacle);
+                    relocationTower=tower;relocationGrid=Grid;relocationCell=cell;
+                }
+                var routes=relocationRoutes;
+                if(!routes.AllEntrancesReachable()){reason="需要保留可供 Boss 通行的路线";return false;}
+                if(ActiveEnemyPositions!=null)
+                    foreach(var enemy in ActiveEnemyPositions())if(!routes.CanReach(enemy))
+                    {reason="不能把敌人围在无法通行的区域";return false;}
+            }
+            reason="松手部署 · 移动不扣金币";return true;
+        }
+
+        public bool TryRelocate(TowerInstance tower,GridCell requested,float yaw,out string reason)
+        {
+            if(float.IsNaN(yaw)||float.IsInfinity(yaw)){reason="追踪位姿无效，已返回原位";return false;}
+            if(!CanRelocate(tower,requested,out var cell,out reason))return false;
+            tower.Cell=cell;tower.PlacementYaw=Mathf.Repeat(yaw,360);
+            RebuildRoutes();Changed?.Invoke();return true;
+        }
+
+        public void SetFacing(TowerInstance tower,float yaw)
+        {
+            if(!Active(tower)||float.IsNaN(yaw)||float.IsInfinity(yaw))return;
+            tower.PlacementYaw=Mathf.Repeat(yaw,360);Changed?.Invoke();
         }
 
         public int UpgradePrice(TowerInstance tower, int desiredLevel)
@@ -304,6 +352,7 @@ namespace RoomSiege.Towers
         }
         private void RebuildRoutes()
         {
+            relocationRoutes=null;relocationTower=null;relocationGrid=null;
             checkedCoreGrid=null;checkedCoreRoutes=null;
             hasCheckedCell=false;
             Routes=Grid==null?null:new TowerRouteMap(Grid,towers);

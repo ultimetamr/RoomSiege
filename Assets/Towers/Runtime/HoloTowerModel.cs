@@ -14,7 +14,7 @@ namespace RoomSiege.Towers
 
         public void Build(string id,Material supplied)
         {
-            material=new Material(Resources.Load<Shader>("RoomSiegeEnemySilhouette")??supplied.shader){name=id+" faceted hologram"};
+            material=new Material(Resources.Load<Shader>("RoomSiegeWeaponSurface")??supplied.shader){name=id+" faceted hologram"};
             RoomSiegeStyle.ApplyWorldDetail(material);block=new MaterialPropertyBlock();
             for(int level=1;level<=3;level++)
             {
@@ -25,6 +25,7 @@ namespace RoomSiege.Towers
                 else if(id=="Tesla")Tesla(mesh,level);
                 else if(id=="Mortar")Mortar(mesh,level);
                 else Trap(mesh,level);
+                if(!RoomSiege.Data.WeaponRoster.IsNew(id))ArsenalModelGeometry.DetailMount(mesh,id,level);
                 mesh.Upload();surfaces[level-1]=mesh.Attach(transform,id+" Lv"+level,material);
             }
             SetAppearance(1,TowerVisuals.ColorFor(id));
@@ -35,6 +36,8 @@ namespace RoomSiege.Towers
         {mesh.Box(center,size,rotation,new Color(1,1,1,0));}
         private static void Frost(FacetedMesh mesh,int level)
         {
+            mesh.Taper(new Vector3(0,.014f,0),.023f,.002f,.18f,Quaternion.Euler(0,30,0),new Color(.7f,.9f,1,1),6);
+            mesh.Ring(new Vector3(0,-.025f,0),.076f,.004f,.006f,Quaternion.identity,new Color(1,1,1,0),18);
             Body(mesh,new Vector3(0,-.085f,0),new Vector3(.12f,.035f,.12f),Quaternion.Euler(0,45,0));
             Body(mesh,new Vector3(0,-.015f,0),new Vector3(.038f,.16f,.038f),Quaternion.Euler(0,45,12));
             Accent(mesh,new Vector3(0,.018f,0),new Vector3(.012f,.125f,.012f),Quaternion.identity);
@@ -49,6 +52,8 @@ namespace RoomSiege.Towers
         }
         private static void Laser(FacetedMesh mesh,int level)
         {
+            mesh.Ring(new Vector3(0,0,.113f),.032f,.006f,.012f,Quaternion.Euler(90,0,0),new Color(.4f,.75f,.85f,1),16);
+            for(int i=0;i<3;i++)Body(mesh,new Vector3(0,-.018f,-.047f+i*.014f),new Vector3(.075f,.01f,.006f),Quaternion.identity);
             Body(mesh,new Vector3(0,-.093f,0),new Vector3(.11f,.038f,.10f),Quaternion.identity);
             Body(mesh,new Vector3(0,-.035f,0),new Vector3(.04f,.09f,.045f),Quaternion.identity);
             for(int side=-1;side<=1;side+=2)
@@ -65,6 +70,7 @@ namespace RoomSiege.Towers
         {mesh.Box(center,size,rotation,Color.white);mesh.OutlineBox(center,size,.0013f);}
         private static void Tesla(FacetedMesh mesh,int level)
         {
+            for(int i=0;i<level+2;i++)mesh.Ring(new Vector3(0,-.03f+i*.025f,0),.044f,.006f,.008f,Quaternion.identity,new Color(.4f,.75f,.85f,1),16);
             TechBody(mesh,new Vector3(0,-.09f,0),new Vector3(.12f,.035f,.12f),Quaternion.identity);
             int coils=level+2;
             for(int i=0;i<coils;i++){float a=i*Mathf.PI*2/coils;var p=new Vector3(Mathf.Cos(a)*.06f,.02f,Mathf.Sin(a)*.06f);TechBody(mesh,p,new Vector3(.018f,.12f,.018f),Quaternion.Euler(0,-a*Mathf.Rad2Deg,12));}
@@ -72,6 +78,7 @@ namespace RoomSiege.Towers
         }
         private static void Mortar(FacetedMesh mesh,int level)
         {
+            mesh.Ring(new Vector3(0,.095f,.03f),.036f,.008f,.012f,Quaternion.identity,new Color(.4f,.75f,.85f,1),12);
             TechBody(mesh,new Vector3(0,-.085f,0),new Vector3(.14f,.04f,.14f),Quaternion.Euler(0,45,0));
             TechBody(mesh,new Vector3(0,.01f,0),new Vector3(.06f,.16f,.06f),Quaternion.Euler(0,45,level==1?18:level==2?12:8));
             Accent(mesh,new Vector3(0,.095f,.03f),new Vector3(.032f,.05f,.032f),Quaternion.Euler(0,45,0));
@@ -79,6 +86,8 @@ namespace RoomSiege.Towers
         }
         private static void Trap(FacetedMesh mesh,int level)
         {
+            mesh.Ring(new Vector3(0,.009f,0),.058f,.008f,.008f,Quaternion.identity,new Color(.5f,.7f,.8f,1),16);
+            mesh.Taper(new Vector3(0,.014f,0),.028f,.020f,.016f,Quaternion.identity,new Color(1,1,1,0),8);
             Body(mesh,new Vector3(0,-.012f,0),new Vector3(.145f,.025f,.145f),Quaternion.Euler(0,45,0));
             Accent(mesh,new Vector3(0,.005f,0),new Vector3(.028f,.008f,.028f),Quaternion.Euler(0,45,0));
             for(int i=0;i<4;i++)

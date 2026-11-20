@@ -19,7 +19,14 @@ namespace RoomSiege.Audio
         private const int VoiceLimit = 40;
         public static AudioDirector Instance { get; private set; }
         [SerializeField, Range(0, 1)] private float effectsVolume = .7f;
-        [SerializeField, Range(0, 1)] private float musicVolume = .42f;
+        [SerializeField, Range(0, 1)] private float musicVolume = .18f;
+        private const string MusicLevelPreference="RoomSiege.Audio.MusicLevel.v2";
+        public float MusicLevel=>musicVolume;
+        public void ChangeMusicLevel(float delta)
+        {
+            musicVolume=Mathf.Clamp(musicVolume+delta,.04f,.35f);
+            PlayerPrefs.SetFloat(MusicLevelPreference,musicVolume);PlayerPrefs.Save();settings?.Refresh();
+        }
         private const float BattlefieldBoost = 2.5f;
         private const float FrostLevel = .6f;
 
@@ -111,6 +118,7 @@ namespace RoomSiege.Audio
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             musicEnabled = PlayerPrefs.GetInt(MusicPreference, 1) != 0;
+            musicVolume=Mathf.Clamp(PlayerPrefs.GetFloat(MusicLevelPreference,.18f),.04f,.35f);
         }
 
         private IEnumerator Start()
@@ -535,9 +543,9 @@ namespace RoomSiege.Audio
         private void UpdateMusic()
         {
             if (music == null || head == null) return;
-            // A low ambience bed in front of the head; every source remains fully 3D/HRTF.
-            music.transform.position = head.transform.position + head.transform.forward * 1.5f + head.transform.up * .35f;
-            music.volume = musicVolume;
+            // Keep ambience in the room rather than moving its HRTF direction on every head turn.
+            music.transform.position = panels.transform.position + Vector3.up * .6f;
+            music.volume = Mathf.MoveTowards(music.volume,musicVolume*(BattleRunning?.65f:1),Time.unscaledDeltaTime*.12f);
             if (!musicEnabled) { music.Stop(); musicPaused = false; return; }
             // Function pages pause combat, but must not silence their own BGM setting.
             if (audition != null || applicationPaused || Time.timeScale <= .0001f || panels.Follower.IsPaused)

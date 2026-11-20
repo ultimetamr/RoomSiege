@@ -45,6 +45,9 @@ namespace RoomSiege.Enemies
             geometry.Clear();float swing=Mathf.Sin(phase)*18*(walking?1:0);float bob=Mathf.Sin(clock*2)*.002f;
             if(type=="Runner")
             {
+                geometry.Taper(new Vector3(0,.309f,.011f),.042f,.017f,.067f,Quaternion.Euler(-15,0,0),new Color(.5f,.58f,.67f,1),6);
+                for(int side=-1;side<=1;side+=2)
+                    geometry.Taper(new Vector3(side*.045f,.205f,-.05f),.022f,.015f,.065f,Quaternion.Euler(65,0,0),new Color(.58f,.64f,.71f,1),8);
                 geometry.Box(new Vector3(0,.20f+bob,0),new Vector3(.10f,.16f,.075f),Quaternion.Euler(0,0,swing*.18f),Color.white);
                 geometry.Box(new Vector3(0,.31f+bob,.015f),new Vector3(.072f,.07f,.065f),Quaternion.identity,Color.white);
                 geometry.Box(new Vector3(0,.315f+bob,.054f),new Vector3(.048f,.012f,.012f),Quaternion.identity,new Color(1,1,1,1));
@@ -53,6 +56,9 @@ namespace RoomSiege.Enemies
             }
             else if(type=="Tank")
             {
+                for(int side=-1;side<=1;side+=2)
+                    for(int i=0;i<3;i++)geometry.Taper(new Vector3(side*.153f,.059f,(i-1)*.07f),.033f,.033f,.014f,Quaternion.Euler(0,0,90),new Color(.53f,.58f,.65f,1),8);
+                geometry.Ring(new Vector3(0,.30f,.008f),.095f,.01f,.015f,Quaternion.identity,new Color(.58f,.64f,.71f,1),12);
                 geometry.Box(new Vector3(0,.20f,0),new Vector3(.25f,.20f,.18f),Quaternion.identity,Color.white);
                 geometry.Box(new Vector3(0,.34f,.015f),new Vector3(.17f,.10f,.14f),Quaternion.identity,Color.white);
                 geometry.Box(new Vector3(0,.405f,.07f),new Vector3(.08f,.055f,.12f),Quaternion.identity,Color.white);
@@ -67,6 +73,8 @@ namespace RoomSiege.Enemies
             }
             else if(type=="Shielded")
             {
+                geometry.Ring(new Vector3(0,.215f,.102f),.112f,.012f,.008f,Quaternion.Euler(90,0,0),new Color(1,1,1,0),6);
+                geometry.Taper(new Vector3(0,.215f,.108f),.035f,.022f,.012f,Quaternion.Euler(90,0,0),new Color(.6f,.7f,.8f,1),6);
                 geometry.Box(new Vector3(0,.20f,0),new Vector3(.13f,.21f,.10f),Quaternion.identity,Color.white);
                 geometry.Box(new Vector3(0,.35f,.01f),new Vector3(.09f,.075f,.08f),Quaternion.identity,Color.white);
                 geometry.Box(new Vector3(0,.20f,.085f),new Vector3(.22f,.20f,.018f),Quaternion.identity,Color.white);
@@ -76,6 +84,9 @@ namespace RoomSiege.Enemies
             }
             else if(type=="Boss")
             {
+                geometry.Ring(new Vector3(0,.42f,-.025f),.215f,.014f,.018f,Quaternion.Euler(68,0,0),new Color(1,1,1,0),12);
+                geometry.Ring(new Vector3(0,.28f,.139f),.055f,.012f,.012f,Quaternion.Euler(90,0,0),new Color(1,1,1,0),12);
+                geometry.Taper(new Vector3(0,.28f,.15f),.027f,.018f,.025f,Quaternion.Euler(90,0,0),new Color(.65f,.7f,.8f,1),8);
                 geometry.Box(new Vector3(0,.27f+bob,0),new Vector3(.28f,.27f,.21f),Quaternion.Euler(0,0,swing*.08f),Color.white);
                 geometry.Box(new Vector3(0,.46f+bob,.015f),new Vector3(.20f,.13f,.17f),Quaternion.identity,Color.white);
                 geometry.Box(new Vector3(0,.53f+bob,.11f),new Vector3(.10f,.07f,.12f),Quaternion.identity,Color.white);

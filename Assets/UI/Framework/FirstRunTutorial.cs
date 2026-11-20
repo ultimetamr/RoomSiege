@@ -102,23 +102,23 @@ namespace RoomSiege.UI
                 {
                     case TutorialStep.Room:
                         return Latest.RoomReady
-                            ? "蓝格可建造，红环是入口，脚下圆圈是核心。\n选择难度与核心模式，再点“进入建造”。"
-                            : "点击“扫描真实房间”，在系统内完成并保存后返回。\n也可点“使用模拟沙盘”直接体验；房间就绪才能建造。";
+                            ? "房间就绪 · 点“进入建造”。"
+                            : "环视房间完成 8 向扫描，或选择模拟沙盘。";
                     case TutorialStep.Choose:
-                        return "← 点击左栏任意已出战塔卡；也可 Grip 抓图标后松开。\n初学建议机枪；选择免费，成功落格才扣金币。";
+                        return "← 捏住机枪模型；手柄用 Grip。";
                     case TutorialStep.Place:
-                        return "看向地面蓝格，用射线对准后扣扳机或捏合建造。\n红色格不能放；靠近敌人路线，保留一条通往核心的路。";
+                        return "指向青蓝格，松手部署。红色不会扣款。";
                     case TutorialStep.Inspect:
-                        return "落格后建造栏已恢复；可选塔卡继续部署。\n用射线点击刚建好的塔，打开中间的升级管理栏。";
+                        return "轻点刚部署的武器，打开升级面板。";
                     case TutorialStep.Upgrade:
-                        if (!Latest.HasManagedTower) return "再次点击已有塔打开管理栏，再点“升 Lv2”。\n想保留金币可点“稍后升级”，教学不会强制消费。";
+                        if (!Latest.HasManagedTower) return "轻点已有武器，或选择“稍后升级”。";
                         return Latest.UpgradeAffordable
-                            ? "点击管理栏“升 Lv2”，成功后属性与外观会更新。\n只按显示价格扣钱；想保留金币可点“稍后升级”。"
-                            : "当前金币不足，升级按钮已禁用，不会重复扣款。\n点“稍后升级”继续；击杀赚钱后可再点塔升级。";
+                            ? "点“升 Lv2”，也可选择“稍后升级”。"
+                            : "金币不足 · 点“稍后升级”继续。";
                     case TutorialStep.Launch:
-                        return "布防不限时。准备好后点主屏下方“开始第 1 波”。\n敌人从红环走向核心；漏怪扣生命，守住 10 波获胜。";
+                        return "点“开始第 1 波”，守住核心。";
                     case TutorialStep.Completed:
-                        return "击杀赚金币，波间有 15 秒补强；战斗中也能打开建造。\n暂停菜单可查看操作说明；失败后点“再来一局”重新布防。";
+                        return "击杀赚金币 · 波间补强 · 守住 10 波。";
                     default: return "";
                 }
             }

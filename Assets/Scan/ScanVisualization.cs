@@ -66,6 +66,8 @@ namespace RoomSiege.Scan
             label.AddComponent<ScanBillboard>();
             foreach(var spawn in model.SpawnPoints)
             {
+                var portal=new GameObject("Breach portal "+spawn.AnchorId);portal.transform.SetParent(geometry.transform,false);
+                portal.transform.position=spawn.Position;portal.AddComponent<PortalVisual>().Build(model.SafeZoneCenter-spawn.Position);
                 var ring=Ring("Spawn "+spawn.AnchorId,geometry.transform,spawn.Position+Vector3.up*0.025f,
                     Mathf.Max(0.25f,Mathf.Min(spawn.FootprintSize.x,spawn.FootprintSize.y)*0.5f),RoomSiegeStyle.Enemy,0.045f);
                 pulseRings.Add(ring);
@@ -146,6 +148,8 @@ namespace RoomSiege.Scan
 
         private void DrawLivingRoom(RoomSnapshot room,Vector3 safe)
         {
+            var surfaces=new GameObject("Sandbox room surfaces");surfaces.transform.SetParent(geometry.transform,false);
+            surfaces.AddComponent<SandboxRoomVisual>().Build(room);
             var floor=room.Surfaces.Find(s=>s.Kind==SurfaceKind.Floor);
             var center=Vector3.zero;
             foreach(var p in floor.Polygon) center+=new Vector3(p.x,room.FloorHeight,p.y);
@@ -216,7 +220,7 @@ namespace RoomSiege.Scan
             {
                 if(ring==null) continue;
                 var color=RoomSiegeStyle.Alpha(RoomSiegeStyle.Enemy,Mathf.Lerp(0.35f,0.95f,pulse));
-                ring.startColor=color; ring.endColor=color; ring.widthMultiplier=Mathf.Lerp(0.025f,0.06f,pulse);
+                ring.startColor=color; ring.endColor=color; ring.widthMultiplier=Mathf.Lerp(0.012f,0.022f,pulse);
             }
         }
         private void LateUpdate()=>UpdateCoreVisual(Time.unscaledDeltaTime);

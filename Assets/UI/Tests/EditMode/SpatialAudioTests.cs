@@ -12,6 +12,30 @@ namespace RoomSiege.UI.Tests
     public sealed class SpatialAudioTests
     {
         [Test]
+        public void IndependentMusicLevelIsClampedAndSavedWithoutChangingEffects()
+        {
+            const string key="RoomSiege.Audio.MusicLevel.v2";
+            bool existed=PlayerPrefs.HasKey(key);float previous=PlayerPrefs.GetFloat(key);
+            var go=new GameObject("Music level preference test");go.SetActive(false);
+            try
+            {
+                var director=go.AddComponent<AudioDirector>();
+                var effects=typeof(AudioDirector).GetField("effectsVolume",BindingFlags.Instance|BindingFlags.NonPublic);
+                float effectLevel=(float)effects.GetValue(director);
+                director.ChangeMusicLevel(1);Assert.AreEqual(.35f,director.MusicLevel,.00001f);
+                Assert.AreEqual(director.MusicLevel,PlayerPrefs.GetFloat(key),.00001f);
+                director.ChangeMusicLevel(-1);Assert.AreEqual(.04f,director.MusicLevel,.00001f);
+                Assert.AreEqual(director.MusicLevel,PlayerPrefs.GetFloat(key),.00001f);
+                Assert.AreEqual(effectLevel,(float)effects.GetValue(director));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                if(existed)PlayerPrefs.SetFloat(key,previous);else PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
         public void ContextUsesExplicitSdkInitialization()
         {
             var prefab = Resources.Load<GameObject>("RoomSiegePicoAudioContext");
@@ -88,6 +112,8 @@ namespace RoomSiege.UI.Tests
                 var owner = AudioDirector.Instance;
                 var meter = Camera.main.GetComponent<AudioOutputMeter>();
                 bool oldMusic = owner.MusicEnabled;
+                float oldMusicLevel=owner.MusicLevel;
+                owner.ChangeMusicLevel(.18f-oldMusicLevel);
                 owner.SetMusicEnabled(false);
                 var bank = typeof(AudioDirector).GetField("clips", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
                 var play = typeof(AudioDirector).GetMethod("Play", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -115,9 +141,12 @@ namespace RoomSiege.UI.Tests
                 yield return null;
                 meter.ResetPeak();
                 owner.SetMusicEnabled(true);
-                yield return new WaitForSecondsRealtime(.6f);
+                // The comfort score deliberately fades in over 1.2 seconds.
+                yield return new WaitForSecondsRealtime(1.8f);
                 var bgm = (AudioSource)typeof(AudioDirector).GetField("music", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
-                if (!bgm.isPlaying || meter.PeakRms < .01f)
+                Debug.Log($"[RoomSiege.AudioTest] Settings BGM playing={bgm.isPlaying}, volume={bgm.volume:F3}, peakRms={meter.PeakRms:F6}");
+                // Background ambience is intentionally quieter than the battlefield cue floor (.01).
+                if (!bgm.isPlaying || meter.Blocks==0 || meter.PeakRms < .002f)
                     failure = "Turning BGM on from its settings page must start audible playback";
                 owner.SetMusicEnabled(false);
                 yield return new WaitForSecondsRealtime(.3f);
@@ -128,6 +157,7 @@ namespace RoomSiege.UI.Tests
                 yield return new WaitForSecondsRealtime(.25f);
                 if (meter.PeakRms < .0001f) failure = "Closing a page must retain its UI click audio";
                 owner.SetMusicEnabled(oldMusic);
+                owner.ChangeMusicLevel(oldMusicLevel-owner.MusicLevel);
             }
             yield return new ExitPlayMode();
             Assert.IsNull(failure, failure);

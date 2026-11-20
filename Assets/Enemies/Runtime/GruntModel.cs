@@ -47,6 +47,13 @@ namespace RoomSiege.Enemies
             Body(new Vector3(0,.214f+bob,.039f),new Vector3(.061f,.052f,.012f),flinch,new Color(.78f,.8f,.86f,1));
             Body(new Vector3(0,.214f+bob,.047f),new Vector3(.008f,.035f,.006f),flinch,new Color(1,1,1,0));
             Body(new Vector3(0,.224f+bob,-.047f),new Vector3(.075f,.073f,.027f),flinch,new Color(.65f,.7f,.78f,1));
+            geometry.Taper(new Vector3(0,.307f+bob,0),.044f,.031f,.045f,flinch,new Color(.56f,.62f,.7f,1),8);
+            for(int side=-1;side<=1;side+=2)
+            {
+                geometry.Taper(new Vector3(side*.074f,.256f+bob,0),.025f,.021f,.023f,flinch,new Color(.58f,.64f,.71f,1),6);
+                Body(new Vector3(side*.023f,.235f+bob,.039f),new Vector3(.023f,.008f,.008f),Quaternion.Euler(0,0,-side*24),new Color(1,1,1,0));
+                Body(new Vector3(side*.035f,.079f,.022f),new Vector3(.027f,.045f,.012f),Quaternion.Euler(swing*side,0,0),new Color(.56f,.62f,.7f,1));
+            }
             geometry.Upload();
         }
         private void Body(Vector3 c,Vector3 s,Quaternion r,Color color)=>geometry.Box(c,s,r,color);

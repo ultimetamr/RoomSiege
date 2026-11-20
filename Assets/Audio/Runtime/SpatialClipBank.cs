@@ -66,31 +66,25 @@ namespace RoomSiege.Audio
                     return envelope*(.22f*Mathf.Sin(phase)+.07f*Mathf.Sin(phase*1.5f+Mathf.Sin(2*Mathf.PI*(8+tone)*t)));
                 });
             }
-            Music = Make("RoomSiege orbital theme", 19.2f, MusicSample);
+            Music = Make("RoomSiege calm room ambience", 32f, MusicSample);
         }
 
-        private static readonly int[] Chords = { 57, 53, 60, 55 };
-        private static readonly int[] ChordIntervals = { 0, 3, 7 };
-        private static readonly int[] Arpeggio = { 0, 7, 12, 7, 3, 10, 15, 10 };
+        private static readonly int[] Chords = { 48, 53, 57, 55 };
+        private static readonly int[] ChordIntervals = { 0, 7, 12 };
         private static float Note(int midi) => 440 * Mathf.Pow(2, (midi - 69) / 12f);
         private static float MusicSample(float t)
         {
-            // Eight bars at 100 BPM: a restrained melodic bed audible on headset speakers.
-            const float beat = .6f;
-            int root = Chords[(int)(t / (beat * 8)) % Chords.Length];
-            float local = t % (beat * 8);
-            float padEnvelope = Mathf.Clamp01(local / .12f) * Mathf.Clamp01((beat * 8 - local) / .18f);
+            // Slow consonant pads, no sharp repeating arpeggio or low-frequency pumping.
+            int root = Chords[(int)(t / 8) % Chords.Length];
+            float local = t % 8;
+            float padEnvelope = Mathf.SmoothStep(0,1,local/1.2f)*Mathf.SmoothStep(0,1,(8-local)/1.5f);
             float pad = 0;
             foreach (int interval in ChordIntervals)
-                pad += Mathf.Sin(2 * Mathf.PI * Note(root + interval) * local) * .10f;
-            float noteTime = t % (beat * .5f);
-            int step = (int)(t / (beat * .5f)) % Arpeggio.Length;
-            float melody = Mathf.Sin(2 * Mathf.PI * Note(root + 12 + Arpeggio[step]) * noteTime) *
-                Mathf.Exp(-noteTime * 12) * Mathf.Clamp01(noteTime / .006f) * .28f;
-            float bassTime = t % beat;
-            float bass = Mathf.Sin(2 * Mathf.PI * Note(root - 12) * bassTime) *
-                Mathf.Exp(-bassTime * 7) * Mathf.Clamp01(bassTime / .01f) * .10f;
-            return pad * padEnvelope + melody + bass;
+                pad += Mathf.Sin(2 * Mathf.PI * Note(root + interval) * local) * (interval==0?.18f:.08f);
+            float noteTime=local%4;
+            float softBell=Mathf.Sin(2*Mathf.PI*Note(root+19)*noteTime)*
+                Mathf.SmoothStep(0,1,noteTime/.15f)*Mathf.Exp(-noteTime*1.8f)*.035f;
+            return (pad+softBell)*padEnvelope;
         }
 
         public AudioClip Footstep(string id) => id == "Runner" ? Runner : id == "Tank" ? Tank :

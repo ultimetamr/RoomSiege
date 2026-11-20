@@ -97,7 +97,7 @@ namespace RoomSiege.Meta
             balance.text=$"核心碎片  {controller.Store.Fragments:N0}";
             string phase=GameManager.Instance.State==GameState.RESULT?"配置下一局":controller.LoadoutLocked?"本局配置已锁定":controller.Store.PlaytestUnlocked?"试玩全解锁 · 每局选 4 武器":"首座塔部署前可调整配置";
             string[] hints={"选择外观 · 预览技能 · 穿戴生效","选中左侧槽位，再选择替换武器","核心碎片购买 · 一次性道具入库存","已购库存直接使用 · 无需携带配置","完成挑战，积累核心碎片","选择武器，查看模型与部署属性"};
-            context.text=use?(GameManager.Instance.State==GameState.WAVE?"选择已购道具 · 生效后扣 1 件 · 取消不消耗 · 共享冷却 3 秒":"已购道具均已入库 · 开波后可使用，无需出战配置"):hints[tab]+"    /    "+phase;
+            context.text=use?(GameManager.Instance.State==GameState.WAVE?"抓住模型，移到目标上方松手 · 也可点使用 · 无效落点不消耗":"已购道具均已入库 · 开波后可使用，无需出战配置"):hints[tab]+"    /    "+phase;
             context.rectTransform.anchoredPosition=new Vector2(0,use?150:106);
             string message=controller.Status.Replace('\n',' ');status.text=message.Length>47?message.Substring(0,46)+"…":message;
             for(int i=0;i<tabs.Count;i++){tabs[i].gameObject.SetActive(!use);RoomSiegeStyle.NavigationButton(tabs[i],i==tab);tabs[i].transform.Find("Selected marker").gameObject.SetActive(i==tab);}
@@ -265,7 +265,12 @@ namespace RoomSiege.Meta
             {
                 var item=items[carryPage*3+row];string id=item.id;int stock=controller.Store.Count(id);
                 var card=Card("Inventory item "+id,new Vector2(0,top-row*spacing),new Vector2(776,use?84:72),RoomSiegeStyle.Friendly,false,null);
-                Glyph(card.transform,item,new Vector2(-348,0),new Vector2(42,42));
+                if(use)
+                {
+                    var dock=Rect(card.transform,"Physical supply dock",new Vector2(-342,0),new Vector2(72,72));
+                    var token=new GameObject("Inventory grip "+id).AddComponent<SupplyGrabProxy>();token.Initialize(controller,dock.transform,item);
+                }
+                else Glyph(card.transform,item,new Vector2(-348,0),new Vector2(42,42));
                 var name=Label(card.transform,item.name,new Vector2(-213,15),new Vector2(210,28),22);name.alignment=TextAnchor.MiddleLeft;
                 var count=Label(card.transform,SupplyKind(item)+" / 库存 "+stock,new Vector2(-213,-17),new Vector2(210,24),16);count.fontSize=16;count.alignment=TextAnchor.MiddleLeft;count.color=stock>0?RoomSiegeStyle.Muted:RoomSiegeStyle.Enemy;
                 var description=Label(card.transform,SupplySummary(item),new Vector2(60,0),new Vector2(310,56),16);description.fontSize=16;description.alignment=TextAnchor.MiddleLeft;description.color=RoomSiegeStyle.Muted;

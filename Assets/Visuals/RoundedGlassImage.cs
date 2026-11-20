@@ -30,7 +30,9 @@ namespace RoomSiege.Visuals
             for (int i = 0; i < Points; i++)
             {
                 Vector2 position = Contour(innerRect, Mathf.Max(0, radius - inset), i);
-                AddVertex(mesh, position, fill);
+                float elevation=Mathf.InverseLerp(rect.yMin,rect.yMax,position.y);
+                Color shaded=fill;shaded.r*=Mathf.Lerp(.82f,1.16f,elevation);shaded.g*=Mathf.Lerp(.82f,1.16f,elevation);shaded.b*=Mathf.Lerp(.82f,1.16f,elevation);
+                AddVertex(mesh, position, shaded);
             }
             Color rim = RoomSiegeStyle.Alpha(RoomSiegeStyle.Rule, fill.a * .32f);
             for (int i = 0; i < Points; i++) AddVertex(mesh, Contour(rimRect, Mathf.Max(0, radius - feather), i), rim);

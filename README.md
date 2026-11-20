@@ -13,17 +13,17 @@ RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实�
 - **塔防策略**：部署、三级升级、卖出、目标选择、减速、破盾、范围伤害及武器协同。
 - **完整战局**：10 波敌人，Grunt、Runner、Tank、Shielded 与 Boss，休闲 / 标准 / 硬核三档难度，胜负结算和重新开局。
 - **局外成长**：本地奖励、武器商店、54 款精英 / 史诗 / 传说皮肤、12 类消耗道具、收藏图鉴与本地记录。
-- **空间交互**：手柄射线、抓取与点击，世界空间面板，放置时收起大面板，选中高亮及输入穿透防护。
+- **空间交互**：手势捏合 / 手柄 Grip 直接抓取 3D 武器与道具；指向蓝格后松手部署，准备期可搬动旋转已有塔。面板固定在房间内，支持平滑召回，保留高亮及输入穿透防护。
 - **体验反馈**：首次教学、波次提示、空间音效、背景音乐与局内反馈。无账号登录，进度保存在本机。
 
 ## 当前版本
 
-- 版本：`0.1.0`（versionCode `1`），**MR 体验预览版**。
+- 版本：`0.1.0`（versionCode `1`），**空间交互与战斗表现优化版**（源码更新：2026-11-20）。
 - Android 包名：`com.roomsiege.mr`。
 - Unity：**6000.6.8f1**，Android / ARM64 / IL2CPP / OpenGLES3。
 - PICO Unity Integration SDK：**6.1.1**，OpenXR **1.18.0**。
 
-这是可继续开发的完整游戏工程，不代表所有设备场景均已验证。Unity 6 的编辑器编译与主菜单运行检查通过。针对真机启动时房间查询返回 0 个锚点的问题，源码已加入定位就绪等待、服务重连和后台恢复处理，扫描模块 52 项 EditMode 测试通过；**本次恢复修复尚待真机复测**。运行效果以真机为准；宣传图为概念画面。
+本轮补齐实体抓取、固定面板、手势射线稳定、战斗特效和柔和配乐，95 项相关检查通过，Android 安装包已构建并检查自定义图标。真实房间读取保留定位就绪等待、服务重连与后台恢复处理。**本轮新版尚待真机确认手部精度、舒适度和性能**；编辑器测试与渲染截图不代替设备验收，宣传图为概念画面。详见 [版本说明](CHANGELOG.md)。
 
 ## 获取并打开
 
@@ -76,7 +76,9 @@ Docs/            构建说明、版本说明、作品介绍与宣传素材
 
 Unity 菜单 **RoomSiege → Build Android APK**，输出 `Builds/RoomSiege.apk`。图标导出钩子同时设置普通与自适应图标，避免回退为 Unity 默认图标。
 
-EditMode 测试位于各模块的 `Tests/EditMode` 以及 `Assets/UI/Tests/EditMode`。通过 **Window → General → Test Runner → EditMode** 运行。2026-11-07 房间恢复修复通过扫描模块 52 项测试与 Android 脚本编译，并已生成测试 APK；本次未重新运行全工程测试，真机复测待完成。历史检查范围见 [Unity 6 兼容记录](Docs/Unity6Compatibility-2026-11-06.md)。
+本轮交付使用 **RoomSiege → Build Spatial Polish APK**（批处理入口 `RoomSiegeReleaseBuild.Build`），输出 `Builds/RoomSiege-Comfort-2026-11-19.apk`。该入口检查购买模式、关闭开发调试并应用自定义图标。
+
+EditMode 测试位于各模块的 `Tests/EditMode` 以及 `Assets/UI/Tests/EditMode`。通过 **Window → General → Test Runner → EditMode** 运行。本轮检查覆盖面板、实际 XRI 选择 / 释放事务、OpenXR 输入、部署格、道具库存、UI 布局、模型和 HRTF 音频输出，合计 95 项通过。原始测试结果与安装包属于本地输出，不随源码提交；检查摘要及重测重点见 [本轮记录](Docs/Comfort-Polish-2026-11-19.md)。历史兼容记录见 [Unity 6 兼容记录](Docs/Unity6Compatibility-2026-11-06.md)。
 
 ## 第三方依赖与公开范围
 

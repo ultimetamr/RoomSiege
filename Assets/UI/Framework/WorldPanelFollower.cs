@@ -19,6 +19,7 @@ namespace RoomSiege.UI
         private readonly Vector3[] corners = new Vector3[4];
         private Transform trackingRoot;
         private int loggedResets;
+        private bool recallHeld;
 
         public void Initialize(Camera camera, CanvasGroup group, Canvas[] canvases)
         {
@@ -47,7 +48,18 @@ namespace RoomSiege.UI
             Motion.SetInteractionTarget(Head.transform.position + direction * Mathf.Clamp(metres, 0.45f, 3f));
         }
 
-        private void LateUpdate() => Tick(Time.unscaledDeltaTime);
+        private void LateUpdate()
+        {
+            bool recall = false;
+            // B / Y is deliberately distinct from purchase, pinch and grip.
+            recall = Secondary(UnityEngine.XR.XRNode.LeftHand) || Secondary(UnityEngine.XR.XRNode.RightHand);
+            if (recall && !recallHeld && !WorldInputPointer.AnySpatialSelection) ResetToDefault();
+            recallHeld = recall;
+            Tick(Time.unscaledDeltaTime);
+        }
+        private static bool Secondary(UnityEngine.XR.XRNode node) =>
+            UnityEngine.XR.InputDevices.GetDeviceAtXRNode(node).TryGetFeatureValue(
+                UnityEngine.XR.CommonUsages.secondaryButton, out bool held) && held;
         public void Tick(float unscaledDeltaTime)
         {
             if (Head == null) Head = Camera.main;
@@ -63,7 +75,7 @@ namespace RoomSiege.UI
                     ((RectTransform)panel.transform).sizeDelta=panelSizes[i];
                 }
             // No child-of-head relationship: writes occur once in LateUpdate, after tracked pose updates.
-            IsOccluded = WorldPanelMotion.Valid(new Pose(transform.position, transform.rotation)) && CheckOcclusion();
+            IsOccluded = Motion.FollowHead && WorldPanelMotion.Valid(new Pose(transform.position, transform.rotation)) && CheckOcclusion();
             int before = Motion.ResetCount;
             var pose = Motion.Step(new Pose(Head.transform.position, Head.transform.rotation),
                 new Pose(transform.position, transform.rotation), unscaledDeltaTime, IsOccluded);

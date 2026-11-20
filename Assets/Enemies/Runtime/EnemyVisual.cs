@@ -14,6 +14,7 @@ namespace RoomSiege.Enemies
         private Color tint;
         private float flash,clock;
         private bool focused;
+        private FacetedMesh shieldMesh;
         public GruntModel Grunt {get;private set;}
         public bool BodyReady
         {
@@ -32,7 +33,9 @@ namespace RoomSiege.Enemies
             body=silhouetteGo.transform;typeModel=silhouetteGo.AddComponent<EnemyTypeModel>();typeModel.Build(silhouette);bodyRenderer=typeModel.Renderer;
             var infantry=new GameObject("Grunt articulated model");infantry.transform.SetParent(transform,false);
             Grunt=infantry.AddComponent<GruntModel>();Grunt.Build(silhouette);infantry.SetActive(false);
-            shield=Shape("Shield silhouette",PrimitiveType.Sphere,silhouette,out shieldRenderer);
+            shieldMesh=new FacetedMesh("Segmented energy shield");
+            for(int i=0;i<3;i++)shieldMesh.Ring(Vector3.zero,.49f,.012f,.012f,Quaternion.Euler(i==0?0:90,0,i==2?90:0),new Color(1,1,1,0),24);
+            shieldMesh.Upload();shieldRenderer=shieldMesh.Attach(transform,"Shield silhouette",silhouette);shield=shieldRenderer.transform;
             impact=Shape("Local hit highlight",PrimitiveType.Sphere,accent,out impactRenderer);
             var halo=new GameObject("Focus fire halo");halo.transform.SetParent(transform,false);
             focus=halo.AddComponent<LineRenderer>();focus.sharedMaterial=accent;focus.useWorldSpace=false;focus.loop=true;
@@ -103,5 +106,6 @@ namespace RoomSiege.Enemies
         }
         public void SetFocused(bool value){focused=value;focus.enabled=value;}
         public void Hide(){body.gameObject.SetActive(false);bodyRenderer.enabled=false;typeModel.Hide();Grunt.gameObject.SetActive(false);shield.gameObject.SetActive(false);impact.gameObject.SetActive(false);focus.enabled=false;slowHalo.enabled=false;}
+        private void OnDestroy()=>shieldMesh?.Dispose();
     }
 }

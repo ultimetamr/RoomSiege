@@ -18,6 +18,8 @@ namespace RoomSiege.UI
         public bool Initialized { get; private set; }
         public bool Returning { get; private set; }
         public bool Turning { get; private set; }
+        // A room interface stays where it was placed. Following is an explicit option.
+        public bool FollowHead { get; set; }
         public PanelResetReason LastResetReason { get; private set; }
         public int ResetCount { get; private set; }
         private Pose lastHead = new Pose(new Vector3(0, 1.6f, 0), Quaternion.identity);
@@ -60,7 +62,7 @@ namespace RoomSiege.UI
             var reason = invalidPose ? PanelResetReason.InvalidPose :
                 invalidHead ? PanelResetReason.InvalidHead :
                 requested ? PanelResetReason.Requested :
-                occluded && !wasOccluded ? PanelResetReason.Occlusion : PanelResetReason.None;
+                FollowHead && occluded && !wasOccluded ? PanelResetReason.Occlusion : PanelResetReason.None;
             wasOccluded = occluded;
             requested = false;
             float distance = Vector3.Distance(head.position, observed.position);
@@ -88,15 +90,17 @@ namespace RoomSiege.UI
             else
             {
                 float angle = Quaternion.Angle(heading, desiredHeading);
-                if (angle > TurnThreshold) Turning = true;
+                if (FollowHead && angle > TurnThreshold) Turning = true;
                 if (Turning)
                 {
                     heading = Quaternion.RotateTowards(heading, desiredHeading, 60f * dt);
                     if (Quaternion.Angle(heading, desiredHeading) <= 2f) Turning = false;
                 }
-                var target = interacting ? interactionTarget : head.position + heading * Vector3.forward * AnchorDistance;
-                Current = new Pose(Vector3.Lerp(observed.position, target, PositionLerp),
-                    Quaternion.Slerp(observed.rotation, heading, PositionLerp));
+                var target = interacting ? interactionTarget : FollowHead ?
+                    head.position + heading * Vector3.forward * AnchorDistance : observed.position;
+                float blend = 1f - Mathf.Pow(1f - PositionLerp, dt * 60f);
+                Current = new Pose(Vector3.Lerp(observed.position, target, blend),
+                    FollowHead ? Quaternion.Slerp(observed.rotation, heading, blend) : observed.rotation);
             }
             return Current;
         }

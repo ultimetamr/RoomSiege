@@ -41,7 +41,7 @@ namespace RoomSiege.UI.Tests
             var tutorial=new FirstRunTutorial();tutorial.Begin();var facts=Build;
             facts.HasTowers=facts.HasManagedTower=true;tutorial.Observe(facts);
             Assert.AreEqual(TutorialStep.Upgrade,tutorial.Step);StringAssert.Contains("金币不足",tutorial.Body);
-            facts.HasManagedTower=false;tutorial.Observe(facts);StringAssert.Contains("再次点击已有塔",tutorial.Body);
+            facts.HasManagedTower=false;tutorial.Observe(facts);StringAssert.Contains("轻点已有武器",tutorial.Body);
             tutorial.DeferUpgrade();tutorial.Observe(facts);
             Assert.IsTrue(tutorial.UpgradeDeferred);Assert.AreEqual(TutorialStep.Launch,tutorial.Step);
             tutorial.Begin();Assert.IsFalse(tutorial.UpgradeDeferred);

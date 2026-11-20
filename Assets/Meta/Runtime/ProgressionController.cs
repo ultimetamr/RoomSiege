@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq;
 using RoomSiege.Audio;
 using RoomSiege.Enemies;
 using RoomSiege.Progression;
@@ -36,6 +35,7 @@ namespace RoomSiege.Meta
         private ScanController scanner;
         private ProgressionPanelUi ui;
         private string runId="",pendingSupply;
+        private UnityEngine.Object spatialSupplyOwner;
         private List<string> runWeapons=new List<string>();
         private Dictionary<string,SkinDefinition> runSkins=new Dictionary<string,SkinDefinition>();
         private readonly List<EnemyActor> affected=new List<EnemyActor>();
@@ -157,9 +157,58 @@ namespace RoomSiege.Meta
             towers.ExternalPlacementHint=item.name+(item.target=="tower"?" · 瞄准非陷阱塔":" · 瞄准可通行地板")+"，扣扳机/捏合确认；取消不消耗";
             panels.Navigation.CloseCurrent();towers.SuppressTap();SetStatus(towers.ExternalPlacementHint);return true;
         }
+        public bool CanGrabSupply(string id)=>IsReady&&ownsRun&&manager.State==GameState.WAVE&&waves.IsWaveActive&&
+            !waves.SimulationPaused&&cooldown<=0&&Catalog.Supply(id)!=null&&Store.Count(id)>0&&spatialSupplyOwner==null;
+        public bool BeginSpatialSupply(UnityEngine.Object owner,string id)
+        {
+            if(owner==null||!CanGrabSupply(id))return false;
+            towers.Cancel();pendingSupply=id;spatialSupplyOwner=owner;
+            // Keep ordinary world taps inert for the full grip transaction.
+            towers.ExternalWorldTap=_=>false;towers.ExternalWorldPreview=null;
+            panels.Navigation.CloseCurrent();WorldInputPointer.ConsumePagePress();towers.SuppressTap();
+            SetStatus("握住道具移动，松手投放；红色落点不消耗库存");
+            towers.ExternalPlacementHint=Catalog.Supply(id).name+" · 握住移动，松手投放\n青色可用 / 红色无效 · 取消不消耗库存";
+            panels.SetPlacementMode(true,towers.ExternalPlacementHint);return true;
+        }
+        public bool SpatialSupplyActive(UnityEngine.Object owner)=>owner!=null&&spatialSupplyOwner==owner&&pendingSupply!=null&&
+            manager.State==GameState.WAVE&&waves.IsWaveActive&&!waves.SimulationPaused;
+        private bool SpatialSupplyPoint(Vector3 position,out Vector3 point,out TowerInstance tower)
+        {
+            point=position;tower=null;
+            if(!WorldPanelMotion.Valid(position))return false;
+            var item=Catalog.Supply(pendingSupply);var grid=scanner.CurrentGrid;if(item==null||grid==null)return false;
+            if(item.target=="core")
+            {point=grid.SafeZoneCenter;return GridBuilder.HorizontalDistance(position,point)<=.55f&&Mathf.Abs(position.y-point.y)<1.8f;}
+            if(item.target=="tower")
+            {
+                tower=towers.Placement.Towers.Where(t=>!t.Removed&&!t.Definition.singleUse&&t.OverloadRemaining<=0&&
+                    Mathf.Abs(position.y-t.Cell.Center.y)<.8f).OrderBy(t=>GridBuilder.HorizontalDistance(t.Cell.Center,position)).FirstOrDefault();
+                if(tower==null)return false;point=tower.Cell.Center;return GridBuilder.HorizontalDistance(point,position)<.35f;
+            }
+            if(position.y<grid.SafeZoneCenter.y-.08f||position.y>grid.SafeZoneCenter.y+2)return false;
+            return TryGroundPoint(new Ray(position+Vector3.up*.10f,Vector3.down),out point);
+        }
+        public void PreviewSpatialSupply(UnityEngine.Object owner,Vector3 position)
+        {
+            if(!SpatialSupplyActive(owner))return;
+            bool valid=SpatialSupplyPoint(position,out var point,out _);var item=Catalog.Supply(pendingSupply);
+            if(aimRing==null)aimRing=TowerVisuals.Ring(transform,"Supply aim preview",material,TowerVisuals.Blue,1,.01f);
+            aimRing.gameObject.SetActive(true);aimRing.transform.position=point+Vector3.up*.03f;
+            aimRing.transform.localScale=Vector3.one*(item.target=="tower"?.2f:Mathf.Max(.2f,item.radius*towers.Placement.Perks.SupplyRange(item.id)));
+            aimRing.startColor=aimRing.endColor=valid?SupportFieldVisual.ColorFor(item):TowerVisuals.Red;
+        }
+        public bool ReleaseSpatialSupply(UnityEngine.Object owner,Vector3 position,bool cancelled)
+        {
+            if(spatialSupplyOwner!=owner)return false;bool applied=false;
+            if(!cancelled&&SpatialSupplyActive(owner)&&SpatialSupplyPoint(position,out var point,out var tower))
+                applied=ApplySupply(Catalog.Supply(pendingSupply),point,tower);
+            if(!applied){CancelSupply();SetStatus(cancelled?"投放已取消，库存未消耗":"无效落点或效果暂不可用，库存未消耗");}
+            WorldInputPointer.ConsumePagePress();towers.SuppressTap();return applied;
+        }
+        public void CancelSpatialSupply(UnityEngine.Object owner){if(owner==spatialSupplyOwner)CancelSupply();}
         public void CancelSupply()
         {
-            pendingSupply=null;if(aimRing!=null)aimRing.gameObject.SetActive(false);
+            pendingSupply=null;spatialSupplyOwner=null;if(aimRing!=null)aimRing.gameObject.SetActive(false);
             if(towers!=null){towers.ExternalWorldTap=null;towers.ExternalWorldPreview=null;towers.ExternalPlacementHint="";}
             if(panels!=null)panels.SetPlacementMode(false);
         }

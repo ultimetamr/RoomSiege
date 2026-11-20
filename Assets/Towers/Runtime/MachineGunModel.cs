@@ -20,12 +20,14 @@ namespace RoomSiege.Towers
         {
             block=new MaterialPropertyBlock();
             // Use a surface shader for the body, keep existing hologram rings and shot lines.
-            var shader=Resources.Load<Shader>("RoomSiegeEnemySilhouette");
+            var shader=Resources.Load<Shader>("RoomSiegeWeaponSurface");
             material=new Material(shader!=null?shader:supplied.shader){name="MG faceted hologram"};
             RoomSiegeStyle.ApplyWorldDetail(material);
             var carriage=new GameObject("Recoil carriage");carriage.transform.SetParent(transform,false);recoil=carriage.transform;
             for(int i=0;i<meshes.Length;i++)meshes[i]=new FacetedMesh("MG geometry "+i);
-            Box(0,new Vector3(0,.055f,0),new Vector3(.16f,.09f,.14f));
+            for(int side=-1;side<=1;side+=2)
+                for(int front=-1;front<=1;front+=2)
+                    meshes[0].Box(new Vector3(side*.06f,.026f,front*.044f),new Vector3(.035f,.043f,.065f),Quaternion.Euler(front*12,side*front*20,side*-14),new Color(.5f,.7f,.8f,1));
             Box(0,new Vector3(0,.105f,0),new Vector3(.055f,.08f,.06f));
             Box(1,Vector3.zero,new Vector3(.105f,.068f,.125f));
             Box(1,new Vector3(0,.043f,-.025f),new Vector3(.065f,.025f,.055f));
@@ -38,6 +40,15 @@ namespace RoomSiege.Towers
                 Box(4,new Vector3(side*.039f,0,.105f),new Vector3(.012f,.025f,.12f));
             Box(4,new Vector3(0,-.028f,.15f),new Vector3(.07f,.014f,.035f));
             Box(5,new Vector3(0,0,.191f),new Vector3(.034f,.034f,.018f));
+            var armor=new Color(.42f,.61f,.7f,1);var glow=new Color(1,1,1,0);
+            meshes[0].Taper(new Vector3(0,.046f,0),.088f,.067f,.032f,Quaternion.identity,armor,12);
+            meshes[0].Ring(new Vector3(0,.066f,0),.07f,.004f,.005f,Quaternion.identity,glow);
+            for(int i=0;i<5;i++)
+            {
+                meshes[2].Ring(new Vector3(0,0,.062f+i*.021f),.021f,.005f,.007f,Quaternion.Euler(90,0,0),armor,12);
+                meshes[1].Box(new Vector3(.054f,.018f,-.045f+i*.017f),new Vector3(.004f,.018f,.007f),Quaternion.Euler(0,0,20),glow);
+            }
+            meshes[3].Ring(new Vector3(0,.053f,.053f),.014f,.004f,.007f,Quaternion.Euler(90,0,0),glow,12);
             for(int i=0;i<meshes.Length;i++)
             {
                 meshes[i].Upload();renderers[i]=meshes[i].Attach(i==0?foundation:recoil,"MG "+new[]{"pedestal","receiver","barrel","Lv2 targeting","Lv3 cooling rails","muzzle flash"}[i],material);

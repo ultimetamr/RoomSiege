@@ -13,7 +13,7 @@ Shader "RoomSiege/EnemySilhouette"
         Tags {"Queue"="Transparent" "RenderType"="Transparent"}
         Pass
         {
-            Blend SrcAlpha One
+            Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             Cull Back
             CGPROGRAM
@@ -39,11 +39,14 @@ Shader "RoomSiege/EnemySilhouette"
                 clip(grain-_Dissolve+.0001);
                 float rim=pow(1-saturate(dot(normalize(i.normal),normalize(UnityWorldSpaceViewDir(i.world)))),2);
                 float detail=lerp(.94,1,tex2D(_DetailTex,i.uv).r);
-                fixed3 tint=lerp(_Color.rgb,_RimColor.rgb,rim*.85)*i.color.rgb*detail*1.65;
+                float key=.42+.58*saturate(dot(normalize(i.normal),normalize(float3(-.4,.85,-.5))));
+                float3 n=normalize(i.normal),v=normalize(UnityWorldSpaceViewDir(i.world));
+                float spec=pow(saturate(dot(n,normalize(v+normalize(float3(-.4,.85,-.5))))),24)*.16;
+                fixed3 tint=lerp(_Color.rgb*i.color.rgb*(.18+key),_RimColor.rgb,rim*.5)*detail+spec;
                 tint=lerp(tint,fixed3(1,.94,.94),saturate(_HitFlash)*.65);
                 float edge=1-step(.5,i.color.a);
                 tint=lerp(tint,_RimColor.rgb*1.12,edge);
-                return fixed4(tint,saturate(_Color.a*lerp(i.color.a*(.52+rim*.95),2.5,edge)));
+                return fixed4(tint,saturate(_Color.a*lerp(i.color.a*(.85+rim*.35),1.7,edge)));
             }
             ENDCG
         }

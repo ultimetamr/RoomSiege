@@ -20,8 +20,27 @@ namespace RoomSiege.UI
         public bool Tracked { get; private set; }
         public bool PressedThisFrame { get; private set; }
         public int LastPressFrame { get; private set; } = -1;
+        public XRDirectInteractor DirectInteractor { get; private set; }
+        public static bool AnySpatialSelection
+        {
+            get
+            {
+                foreach(var pointer in pointers)
+                    if(pointer!=null&&pointer.isActiveAndEnabled&&
+                       (pointer.DirectInteractor!=null&&pointer.DirectInteractor.hasSelection||
+                        pointer.Interactor!=null&&pointer.Interactor.hasSelection))return true;
+                return false;
+            }
+        }
         private bool left, pressed, gripped;
         private static readonly HashSet<WorldInputPointer> pointers = new HashSet<WorldInputPointer>();
+        public static bool TryAimForPhysical(Transform physicalHand,out Ray ray)
+        {
+            foreach(var pointer in pointers)
+                if(pointer!=null&&pointer.Tracked&&pointer.DirectInteractor!=null&&pointer.DirectInteractor.transform==physicalHand)
+                {ray=new Ray(pointer.transform.position,pointer.transform.forward);return true;}
+            ray=default;return false;
+        }
         private readonly UiPressGate uiGate = new UiPressGate();
         private bool deliveredPress;
 
@@ -50,8 +69,12 @@ namespace RoomSiege.UI
         private string lastHit;
         private float nextHealth;
         private XRInputButtonReader press, grip;
+        private XRInputButtonReader directGrip;
+        private bool directWasPressed, rayWasGripped,nearPhysicalPressed,nearActionHeld;
         private LineRenderer line;
         private Material material;
+        private readonly HandRayStabilizer stabilizer = new HandRayStabilizer();
+        private Transform reticle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -76,6 +99,15 @@ namespace RoomSiege.UI
             Interactor.enableUIInteraction = true;
             Interactor.maxRaycastDistance = 10f;
             Interactor.lineType = XRRayInteractor.LineType.StraightLine;
+            // The near interactor uses the physical pinch/grip pose, never the aim ray pose.
+            var near = new GameObject(left?"Left physical hand":"Right physical hand");
+            near.SetActive(false);near.transform.SetParent(transform.parent,false);
+            var volume=near.AddComponent<SphereCollider>();volume.radius=.055f;volume.isTrigger=true;
+            DirectInteractor=near.AddComponent<XRDirectInteractor>();
+            DirectInteractor.improveAccuracyWithSphereCollider=true;
+            directGrip=new XRInputButtonReader("RoomSiege near pinch / grip",inputSourceMode:XRInputButtonReader.InputSourceMode.ManualValue);
+            DirectInteractor.selectInput=directGrip;
+            near.SetActive(true);DirectInteractor.enabled=false;
             material = new Material(Resources.Load<Shader>("RoomSiegeScanOverlay"));
             material.SetColor("_Color", Color.white);
             var visual = new GameObject("Visible MR pointer");
@@ -85,39 +117,90 @@ namespace RoomSiege.UI
             line.positionCount = 2;
             line.startWidth = .0025f; line.endWidth = .001f;
             line.useWorldSpace = true; line.enabled = false;
+            var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dot.name = "Aim landing reticle"; dot.transform.SetParent(visual.transform, false);
+            if(Application.isPlaying)Destroy(dot.GetComponent<Collider>());else DestroyImmediate(dot.GetComponent<Collider>());
+            dot.transform.localScale = Vector3.one * .009f;
+            dot.GetComponent<Renderer>().sharedMaterial = material; reticle = dot.transform;
+            dot.SetActive(false);
         }
 
         private void Update()
         {
             var device = FindDevice();
             Tracked = device != null;
-            bool down = false, grab = false;
+            bool down = false, grab = false, nearTracked=false, nearGrab=false;
             if (Tracked)
             {
                 var position = Control<Vector3Control>(device, "pointerPosition") ?? Control<Vector3Control>(device, "devicePosition");
                 var rotation = Control<QuaternionControl>(device, "pointerRotation") ?? Control<QuaternionControl>(device, "deviceRotation");
-                var p = position.ReadValue(); var q = rotation.ReadValue();
-                Tracked = WorldPanelMotion.Valid(new Pose(p, q));
-                if (Tracked) transform.SetLocalPositionAndRotation(p, q);
-                bool hand = device is UnityEngine.XR.OpenXR.Features.Interactions.HandInteractionProfile.HandInteraction;
-                float value = hand ? Value(device, "pointerActivateValue") : Value(device, "trigger");
-                down = hand ? Value(device, "pointerActivated") > .5f
-                    : Value(device, "triggerPressed") > .5f || value > (pressed ? .55f : .75f) || Value(device, "select") > .5f;
-                // Do not OR continuous pinch strength into the native activation button: a
-                // partially relaxed hand can stay above the analog release threshold for seconds.
-                grab = hand ? Value(device, "graspFirm") > .5f || Value(device, "graspValue") > .75f
-                    : Value(device, "gripPressed") > .5f || Value(device, "grip") > .75f;
+                bool isHand = device.layout.Contains("HandInteraction") || Control<AxisControl>(device,"pinchValue") != null;
+                float pinch = Value(device, "pinchValue");
+                float activation = Control<AxisControl>(device,"pointerActivateValue") != null ?
+                    Value(device,"pointerActivateValue") : pinch;
+                down = isHand ? (Control<ButtonControl>(device,"pointerActivated")?.isPressed ?? activation > (pressed ? .45f : .75f)) :
+                    Value(device,"trigger") > (pressed ? .35f : .65f) || Value(device,"triggerPressed") > .5f;
+                grab = isHand ? pinch > (gripped ? .45f : .75f) :
+                    Value(device,"grip") > (gripped ? .4f : .65f) || Value(device,"gripPressed") > .5f;
+                var rawAim = new Pose(position.ReadValue(), rotation.ReadValue());
+                var aimTracked = Control<ButtonControl>(device, "pointer/isTracked");
+                Tracked = WorldPanelMotion.Valid(rawAim) && (aimTracked == null || aimTracked.isPressed);
+                if (Tracked)
+                {
+                    var aim = stabilizer.Step(rawAim, Time.unscaledDeltaTime, isHand, down,
+                        Interactor.TryGetCurrentUIRaycastResult(out _));
+                    transform.localPosition = aim.position;
+                    transform.localRotation = aim.rotation;
+                }
+                else stabilizer.Reset();
+                var physicalPosition = isHand ? Control<Vector3Control>(device,"pinchPosition") : null;
+                var physicalRotation = isHand ? Control<QuaternionControl>(device,"pinchRotation") : null;
+                physicalPosition ??= Control<Vector3Control>(device,"devicePosition");
+                physicalRotation ??= Control<QuaternionControl>(device,"deviceRotation");
+                var pinchTracked = Control<ButtonControl>(device,"pinchPose/isTracked");
+                bool physicalTracked = true;
+                if(isHand && pinchTracked!=null && !pinchTracked.isPressed)
+                {
+                    physicalPosition=Control<Vector3Control>(device,"devicePosition");
+                    physicalRotation=Control<QuaternionControl>(device,"deviceRotation");
+                    physicalTracked=Control<ButtonControl>(device,"devicePose/isTracked")?.isPressed??false;
+                }
+                var physical = new Pose(physicalPosition?.ReadValue()??Vector3.zero,physicalRotation?.ReadValue()??default);
+                nearTracked = physicalTracked && WorldPanelMotion.Valid(physical);
+                if (nearTracked)
+                { DirectInteractor.transform.localPosition = physical.position; DirectInteractor.transform.localRotation = physical.rotation; }
+                // Hysteresis lets fingers relax fully without chattering between grab/release.
+                float nearValue=Value(device,isHand?"pinchValue":"grip");
+                nearGrab=nearTracked&&(isHand?nearValue>(nearPhysicalPressed?.45f:.75f)||grab:grab);
                 if (deviceId != device.deviceId)
                 {
                     deviceId = device.deviceId;
-                    Debug.Log($"[RoomSiege.Input] {name} device={device.name} layout={device.layout} id={deviceId} aim={position.name}/{rotation.name} hand={hand}");
+                    Debug.Log($"[RoomSiege.Input] {name} device={device.name} layout={device.layout} id={deviceId} aim={position.name}/{rotation.name} hand={isHand}");
                 }
             }
             down &= Tracked; grab &= Tracked;
+            if(device==null)stabilizer.Reset();
+            if(DirectInteractor.enabled!=nearTracked)DirectInteractor.enabled=nearTracked;
+            bool nearOwnsInput=nearTracked&&!Interactor.hasSelection&&(DirectInteractor.hasHover||DirectInteractor.hasSelection);
+            bool foregroundUi=Interactor.TryGetCurrentUIRaycastResult(out var uiHit)&&
+                (!Interactor.TryGetCurrent3DRaycastHit(out var worldHit)||uiHit.distance<worldHit.distance-.01f);
+            bool rayGrab=grab&&!nearOwnsInput&&(!foregroundUi||Interactor.hasSelection);
+            nearPhysicalPressed=nearGrab;
+            if(!nearPhysicalPressed)nearActionHeld=false;
+            if(nearOwnsInput&&nearGrab&&!directWasPressed&&!nearActionHeld&&!AnySpatialSelection)
+                foreach(var hovered in DirectInteractor.interactablesHovered)
+                {
+                    var action=hovered.transform.GetComponent<IWorldNearAction>();
+                    if(action!=null&&action.TryNearAction()){nearActionHeld=true;break;}
+                }
+            nearGrab&=!nearActionHeld;
+            nearGrab&=!Interactor.hasSelection;
+            SetReader(directGrip,nearGrab,directWasPressed);directWasPressed=nearGrab;
+            if(nearOwnsInput||AnySpatialSelection||rayGrab&&Interactor.hasHover)uiGate.BlockUntilRelease();
             bool uiDown = uiGate.Update(down);
             PressedThisFrame = uiDown && !deliveredPress;
             if(PressedThisFrame)LastPressFrame=Time.frameCount;
-            SetReader(press, uiDown, deliveredPress); SetReader(grip, grab, gripped);
+            SetReader(press, uiDown, deliveredPress); SetReader(grip, rayGrab, rayWasGripped);rayWasGripped=rayGrab;
             deliveredPress = uiDown;
             if (down != pressed) Debug.Log($"[RoomSiege.Input] {name} press={down} tracked={Tracked} hit={lastHit ?? "none"} activate={(device!=null?Value(device,"pointerActivateValue"):0)} pinch={(device!=null?Value(device,"pinchValue"):0)}");
             pressed = down; gripped = grab;
@@ -160,7 +243,8 @@ namespace RoomSiege.UI
         }
         private void LateUpdate()
         {
-            line.enabled = Tracked;
+            line.enabled = Tracked&&!(DirectInteractor!=null&&(DirectInteractor.hasHover||DirectInteractor.hasSelection));
+            if(reticle!=null)reticle.gameObject.SetActive(line.enabled);
             if (!Tracked) return;
             Vector3 end = transform.position + transform.forward * 3f;
             bool hit = Interactor.TryGetCurrentUIRaycastResult(out var result);
@@ -169,12 +253,18 @@ namespace RoomSiege.UI
             string target = hit ? result.gameObject.name : null;
             if (target != lastHit) { lastHit = target; Debug.Log($"[RoomSiege.Input] {name} hover={target ?? "none"}"); }
             line.SetPosition(0, transform.position); line.SetPosition(1, end);
+            if(reticle!=null){reticle.position=end;reticle.localScale=Vector3.one*(hit?.012f:.007f);}
             line.startColor = line.endColor = hit ? new Color(1f,.82f,.48f,.85f) : new Color(.31f,.85f,1f,.65f);
         }
         private void OnApplicationFocus(bool focus)
         {
-            if (!focus) { uiGate.Update(false); uiGate.BlockUntilRelease(); deliveredPress = false; pressed = gripped = false; if (press != null) SetReader(press, false, true); if (grip != null) SetReader(grip, false, true); }
+            if (!focus) { stabilizer.Reset(); uiGate.Update(false); uiGate.BlockUntilRelease(); deliveredPress = false; pressed = gripped = rayWasGripped = directWasPressed = nearPhysicalPressed = nearActionHeld = false; if (press != null) SetReader(press, false, true); if (grip != null) SetReader(grip, false, true);if(directGrip!=null)SetReader(directGrip,false,true);if(DirectInteractor!=null)DirectInteractor.enabled=false; }
         }
-        private void OnDestroy() { pointers.Remove(this); if (material != null) Destroy(material); }
+        private void OnDestroy()
+        {
+            pointers.Remove(this);
+            if(DirectInteractor!=null){if(Application.isPlaying)Destroy(DirectInteractor.gameObject);else DestroyImmediate(DirectInteractor.gameObject);}
+            if(material!=null){if(Application.isPlaying)Destroy(material);else DestroyImmediate(material);}
+        }
     }
 }

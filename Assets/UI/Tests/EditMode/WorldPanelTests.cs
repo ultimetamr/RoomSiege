@@ -23,7 +23,7 @@ namespace RoomSiege.UI.Tests
         [Test]
         public void HeadTranslationUsesExactlyPointTwelveLerpPerFrame()
         {
-            var motion=Create(); var start=motion.Current;
+            var motion=Create();motion.FollowHead=true; var start=motion.Current;
             var head=new Pose(Head.position+Vector3.right*0.2f,Head.rotation);
             var result=motion.Step(head,start,1f/60,false);
             Assert.That(Vector3.Distance(result.position,start.position+Vector3.right*0.024f),Is.LessThan(0.00001f));
@@ -43,7 +43,7 @@ namespace RoomSiege.UI.Tests
         [Test]
         public void NinetyDegreeTurnRecentresGraduallyWithoutTeleporting()
         {
-            var motion=Create(); var head=new Pose(Head.position,Quaternion.Euler(0,90,0));
+            var motion=Create();motion.FollowHead=true; var head=new Pose(Head.position,Quaternion.Euler(0,90,0));
             var first=motion.Step(head,motion.Current,1f/60,false);
             Assert.That(motion.Turning,Is.True);
             Assert.That(Quaternion.Angle(first.rotation,WorldPanelMotion.DefaultHeading(head)),Is.GreaterThan(80f));
@@ -97,7 +97,7 @@ namespace RoomSiege.UI.Tests
         [Test]
         public void PersistentOcclusionDoesNotRestartRecoveryEveryFrame()
         {
-            var motion=Create(); int count=motion.ResetCount;
+            var motion=Create();motion.FollowHead=true; int count=motion.ResetCount;
             for(int i=0;i<120;i++) motion.Step(Head,motion.Current,1f/60,true);
             Assert.That(motion.ResetCount,Is.EqualTo(count+1));
             Assert.That(motion.Returning,Is.False);
@@ -182,6 +182,8 @@ namespace RoomSiege.UI.Tests
         [Test]
         public void FourWorldCanvasesKeepTheirLayoutAndRecoverDisabledOrZeroScalePanels()
         {
+            var existingManager=GameManager.Instance;var previousState=existingManager!=null?existingManager.State:GameState.MENU;
+            if(existingManager!=null)existingManager.SetState(GameState.MENU);
             var cameraObject=new GameObject("UI Test Head",typeof(Camera));
             var hostObject=new GameObject("UI Test Host");
             try
@@ -192,7 +194,8 @@ namespace RoomSiege.UI.Tests
                 Assert.That(host.transform.parent,Is.Null);
                 Assert.That(host.Panels.All(p=>p.renderMode==RenderMode.WorldSpace),Is.True);
                 Assert.That(host.GetComponentsInChildren<ProgressRingGraphic>(true).Length,Is.EqualTo(1));
-                Assert.That(host.GetComponentsInChildren<Graphic>().All(g=>g.canvasRenderer!=null),Is.True);
+                Assert.That(host.GetComponentsInChildren<Graphic>().All(g=>g.canvasRenderer!=null),Is.True,
+                    string.Join(",",host.GetComponentsInChildren<Graphic>().Where(g=>g.canvasRenderer==null).Select(g=>g.name)));
                 Assert.That(host.Panels[0].transform.Find("Main menu page").gameObject.activeSelf,Is.True);
                 Assert.That(host.Panels[0].transform.Find("Build controls").gameObject.activeSelf,Is.False);
                 Assert.That(host.Panels[1].GetComponentsInChildren<Graphic>().Length,Is.EqualTo(0));
@@ -205,7 +208,7 @@ namespace RoomSiege.UI.Tests
                 Assert.That(panel.transform.localScale,Is.EqualTo(Vector3.one*0.001f));
                 Assert.That(host.GetComponentsInChildren<Graphic>().All(g=>g.material.shader.name=="RoomSiege/WorldPanel"),Is.True);
             }
-            finally { Object.DestroyImmediate(hostObject); Object.DestroyImmediate(cameraObject); }
+            finally { Object.DestroyImmediate(hostObject); Object.DestroyImmediate(cameraObject);if(existingManager!=null)existingManager.SetState(previousState); }
         }
         [Test]
         public void RealColliderOcclusionTriggersRecoveryButIgnoresTriggers()
@@ -218,6 +221,7 @@ namespace RoomSiege.UI.Tests
                 cameraObject.transform.SetPositionAndRotation(Head.position,Head.rotation);
                 var host=hostObject.AddComponent<WorldPanelHost>();host.Build(cameraObject.GetComponent<Camera>());
                 obstruction.transform.position=Vector3.Lerp(Head.position,host.transform.position,0.5f);
+                host.Follower.Motion.FollowHead=true;
                 obstruction.transform.localScale=Vector3.one*0.2f;
                 var box=obstruction.GetComponent<BoxCollider>();box.isTrigger=true;
                 Physics.SyncTransforms();host.Follower.Tick(1f/60);
