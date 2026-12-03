@@ -1,4 +1,5 @@
 using RoomSiege.UI;
+using RoomSiege.Visuals;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,10 +22,10 @@ namespace RoomSiege.Enemies
             info=infoNode!=null?infoNode.GetComponent<Text>():null;
             manager.LivesChanged+=Refresh;manager.GameFailed+=Failed;Refresh(manager.Lives);
         }
-        private void Refresh(float value){if(life!=null)life.text="生命\n"+value.ToString("0.##");}
+        private void Refresh(float value){if(life!=null)RoomSiegeLocalization.SetText(life,"生命\n"+value.ToString("0.##"));}
         private void Failed()
         {
-            Refresh(0);if(info!=null)info.text="防线失守 · 失败";
+            Refresh(0);if(info!=null)RoomSiegeLocalization.SetText(info,"防线失守 · 失败");
             if(TowerHostAvailable())RoomSiege.Towers.TowerHost.Instance.SetStatus("防线失守：生命归零，已进入失败结果态");
         }
         private bool TowerHostAvailable()=>RoomSiege.Towers.TowerHost.Instance!=null;

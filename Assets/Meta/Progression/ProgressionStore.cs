@@ -255,7 +255,7 @@ namespace RoomSiege.Progression
             catch(Exception error){Error="局外存档写入失败，操作未生效："+error.Message;return false;}
             // UI observers must never turn an already persisted purchase into a reported failure.
             if(Changed!=null)foreach(Action observer in Changed.GetInvocationList())
-                try{observer();}catch(Exception error){Debug.LogWarning("[RoomSiege.Progression] observer: "+error.Message);}
+                try{observer();}catch(Exception error){Debug.LogWarning("[RoomSiege.Progression] observer failure: "+error.GetType().Name);}
             return true;
         }
         private ProgressionSave Decode(string json)

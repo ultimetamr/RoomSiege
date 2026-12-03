@@ -37,10 +37,13 @@ namespace RoomSiege.Audio
             background.raycastTarget = true;
             GameUiChrome.Frame(settings.transform,sample.material);
             var title = Rect(settings.transform, "Settings title", new Vector2(-226,207), new Vector2(310,38)).AddComponent<Text>();
-            title.font = sample.font; title.material = sample.material; title.text = "声音与布局";
+            title.font = sample.font; title.material = sample.material; RoomSiegeLocalization.SetText(title,"声音与布局");
             RoomSiegeStyle.StyleText(title, 27); title.alignment = TextAnchor.MiddleLeft; title.raycastTarget = false;
+            var language = CreateButton(settings.transform, RoomSiegeLocalization.LanguageButtonLabel, new Vector2(208,207), new Vector2(142,36), sample);
+            RoomSiegeLocalization.BindLanguageButton(language.GetComponentInChildren<Text>());
+            language.onClick.AddListener(RoomSiegeLocalization.ToggleLanguage);
             RoomSiegeStyle.AddRule(settings.transform,sample.material,new Vector2(0,164),new Vector2(730,1),RoomSiegeStyle.Rule);
-            var close = CreateButton(settings.transform, "关闭", new Vector2(344,207), new Vector2(96,40), sample);
+            var close = CreateButton(settings.transform, "关闭", new Vector2(360,207), new Vector2(84,40), sample);
             close.onClick.AddListener(() => navigation.Close(settings));
             SettingLabel("背景音乐",113,sample);SettingLabel("面板位置",47,sample);SettingLabel("部署格叠加",-19,sample);SettingLabel("核心位置",-85,sample);
             var music = CreateButton(settings.transform, "", new Vector2(245,113), new Vector2(210, 42), sample);
@@ -68,26 +71,31 @@ namespace RoomSiege.Audio
             coreHint.font=sample.font;coreHint.material=sample.material;RoomSiegeStyle.StyleText(coreHint,17);
             coreHint.fontSize=16;coreHint.alignment=TextAnchor.MiddleCenter;coreHint.raycastTarget=false;
             coreHint.color=RoomSiegeStyle.Muted;
-            coreHint.text="跟随保留已有武器 · 圈内禁建 · 无效地板或断路时保留最后有效位置";
+            RoomSiegeLocalization.SetText(coreHint,"跟随保留已有武器 · 圈内禁建 · 无效地板或断路时保留最后有效位置");
             navigation.Register(settings);
+            RoomSiegeLocalization.LanguageChanged += Refresh;
             Refresh();
         }
 
         public void Refresh()
         {
-            if(musicLabel!=null)musicLabel.text=director.MusicEnabled?"开启":"关闭";
-            if(musicLevel!=null)musicLevel.text=$"音乐音量  {director.MusicLevel:P0}";
+            if(musicLabel!=null)RoomSiegeLocalization.SetText(musicLabel,director.MusicEnabled?"On":"Off",director.MusicEnabled?"开启":"关闭");
+            if(musicLevel!=null)RoomSiegeLocalization.SetText(musicLevel,$"Music Volume  {director.MusicLevel:P0}",$"音乐音量  {director.MusicLevel:P0}");
             if(musicTrack!=null)musicTrack.color=director.MusicEnabled?RoomSiegeStyle.Selected:RoomSiegeStyle.Rule;
             if(musicThumb!=null)musicThumb.rectTransform.anchoredPosition=new Vector2(director.MusicEnabled?75:55,0);
-            if(auditionLabel!=null)auditionLabel.text=director.AuditionStatus??"试听：点击 / 四塔 / 号角 / 音乐";
+            if(auditionLabel!=null)RoomSiegeLocalization.SetText(auditionLabel,director.AuditionStatus??"试听：点击 / 四塔 / 号角 / 音乐");
             if(auditionButton!=null)auditionButton.interactable=director.AuditionStatus==null;
-            if(coreLabel!=null)coreLabel.text=RoomSiege.Scan.ScanController.Instance!=null&&RoomSiege.Scan.ScanController.Instance.CoreFollowsPlayer?"跟随玩家":"固定位置";
+            if(coreLabel!=null)
+            {
+                bool follows=RoomSiege.Scan.ScanController.Instance!=null&&RoomSiege.Scan.ScanController.Instance.CoreFollowsPlayer;
+                RoomSiegeLocalization.SetText(coreLabel,follows?"Follow Player":"Fixed Position",follows?"跟随玩家":"固定位置");
+            }
         }
         private void SettingLabel(string value,float y,Text sample)
         {
             GameUiChrome.Surface(settings.transform,value+" row",new Vector2(0,y),new Vector2(740,56),RoomSiegeStyle.Card,sample.material);
             var text=Rect(settings.transform,value,new Vector2(-160,y),new Vector2(380,42)).AddComponent<Text>();
-            text.font=sample.font;text.material=sample.material;text.text=value;text.alignment=TextAnchor.MiddleLeft;text.raycastTarget=false;
+            text.font=sample.font;text.material=sample.material;RoomSiegeLocalization.SetText(text,value);text.alignment=TextAnchor.MiddleLeft;text.raycastTarget=false;
             RoomSiegeStyle.StyleText(text,22);
             RoomSiegeStyle.AddRule(settings.transform,sample.material,new Vector2(0,y-32),new Vector2(700,1),RoomSiegeStyle.Rule);
         }
@@ -102,6 +110,7 @@ namespace RoomSiege.Audio
         {
             if (navigation != null) navigation.Close(settings);
             if (panels != null) panels.AudioRequested -= Open;
+            RoomSiegeLocalization.LanguageChanged -= Refresh;
             if (oldHint != null) oldHint.SetActive(hintWasActive);
             if (settings != null) Destroy(settings);
             if (toggle != null) Destroy(toggle);
@@ -116,7 +125,7 @@ namespace RoomSiege.Audio
             RoomSiegeStyle.StyleButton(button);
             var text = Rect(go.transform, "Label", Vector2.zero, size - Vector2.one * 4).AddComponent<Text>();
             text.font = sample.font; text.material = sample.material; RoomSiegeStyle.StyleText(text, 19);
-            text.text = label; text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
+            RoomSiegeLocalization.SetText(text,label); text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
             return button;
         }
 

@@ -58,7 +58,9 @@ namespace RoomSiege.Scan
             // Query fresh snapshots rather than trusting cached default poses.
             for(int attempt=0;attempt<8;attempt++)
             {
-                progress($"正在定位房间地板… 重试 {attempt+1} 次");
+                progress(RoomSiege.Visuals.RoomSiegeLocalization.T(
+                    $"Locating room floor… retry {attempt+1}",
+                    $"正在定位房间地板… 重试 {attempt+1} 次"));
                 var query=await RoomAnchorRecovery.ReadAsync(
                     t=>EnsureLocatedProvider(t),
                     async t=>

@@ -45,16 +45,16 @@ namespace RoomSiege.Scan
         {
             if(status==null) return;
             var grid=controller.CurrentGrid;
-            summary.text=grid==null ? "真实扫描处理中…" :
-                $"{(grid.Mode==ScanMode.RealRoom?"真实房间 / MR":"模拟沙盘 / Sandbox")}   |   可放格 {grid.PlaceableCells.Count}   |   出怪口 {grid.SpawnPoints.Count}";
-            overlayLabel.text=controller.OverlayVisible?"虚拟格：开 [G]":"虚拟格：关 [G]";
-            status.text=controller.Status;
+            RoomSiegeLocalization.SetText(summary,grid==null ? "真实扫描处理中…" :
+                $"{(grid.Mode==ScanMode.RealRoom?"真实房间 / MR":"模拟沙盘 / Sandbox")}   |   可放格 {grid.PlaceableCells.Count}   |   出怪口 {grid.SpawnPoints.Count}");
+            RoomSiegeLocalization.SetText(overlayLabel,controller.OverlayVisible?"虚拟格：开 [G]":"虚拟格：关 [G]");
+            RoomSiegeLocalization.SetText(status,controller.Status);
         }
         private Text Text(string name,string value,Vector2 position,Vector2 size,int fontSize)
         {
             var go=new GameObject(name,typeof(RectTransform),typeof(Text)); go.transform.SetParent(panel.transform,false);
             var rect=go.GetComponent<RectTransform>(); rect.anchoredPosition=position; rect.sizeDelta=size;
-            var text=go.GetComponent<Text>(); text.font=font; text.text=value; RoomSiegeStyle.StyleText(text,fontSize);
+            var text=go.GetComponent<Text>(); text.font=font; RoomSiegeLocalization.SetText(text,value); RoomSiegeStyle.StyleText(text,fontSize);
             text.alignment=TextAnchor.MiddleCenter; text.raycastTarget=false;
             return text;
         }

@@ -161,14 +161,14 @@ namespace RoomSiege.Meta
             bool unlocked = enemyPage ? MetaPersistence.IsEnemyUnlocked(id) : MetaPersistence.IsTowerUnlocked(id);
             if (!unlocked) return;
             bool played = AudioDirector.Instance != null && AudioDirector.Instance.PlayCodexSample(id, enemyPage);
-            sampleStatus.text = played ? "正在回放本地空间音频样本" : "空间音频尚未就绪，暂无法回放";
+            RoomSiegeLocalization.SetText(sampleStatus, played ? "正在回放本地空间音频样本" : "空间音频尚未就绪，暂无法回放");
         }
 
         private void Refresh()
         {
             if (meta == null || meta.Catalog == null || skin == null) return;
             skin.interactable = ProgressionController.Instance != null && ProgressionController.Instance.IsReady;
-            skinLabel.text = "前往皮肤商店 · 使用核心碎片购买并穿戴";
+            RoomSiegeLocalization.SetText(skinLabel, "前往皮肤商店 · 使用核心碎片购买并穿戴");
             if (overlay == null || !overlay.activeSelf) return;
             if (selectedPage == PageKind.Settlement) RefreshSettlement();
             else if (selectedPage == PageKind.Codex) RefreshCodex();
@@ -182,11 +182,11 @@ namespace RoomSiege.Meta
             settlementPage.transform.Find("返回主菜单").gameObject.SetActive(manager!=null&&manager.State==GameState.RESULT);
             if (!meta.HasSettlement)
             {
-                settlementTitle.text="尚无本局战果";settlementTitle.color=RoomSiegeStyle.Text;
-                settlementReason.text="胜利或失败后自动显示结算页";settlementReason.color=RoomSiegeStyle.Text;
-                settlementText.text = "金：胜利、满血、剩余 ≥300G\n银：其余胜利    铜：失败";
-                settlementReward.text="";
-                settlementNext.text="本地保存 · 无需联网或登录";
+                RoomSiegeLocalization.SetText(settlementTitle,"尚无本局战果");settlementTitle.color=RoomSiegeStyle.Text;
+                RoomSiegeLocalization.SetText(settlementReason,"胜利或失败后自动显示结算页");settlementReason.color=RoomSiegeStyle.Text;
+                RoomSiegeLocalization.SetText(settlementText,"金：胜利、满血、剩余 ≥300G\n银：其余胜利    铜：失败");
+                RoomSiegeLocalization.SetText(settlementReward,"");
+                RoomSiegeLocalization.SetText(settlementNext,"本地保存 · 无需联网或登录");
                 return;
             }
             var value = meta.Settlement;
@@ -194,15 +194,15 @@ namespace RoomSiege.Meta
             string last=waves!=null?waves.LastLeakedEnemyId:"";
             string headline=SettlementFeedback.Headline(value.Outcome);
             string reason=SettlementFeedback.Reason(value.Outcome,manager!=null?manager.CurrentWave:0,waves!=null?waves.FinishReason:"",last);
-            settlementTitle.text=headline;
+            RoomSiegeLocalization.SetText(settlementTitle,headline);
             settlementTitle.color=value.Outcome==CampaignOutcome.Victory?RoomSiegeStyle.Gold:RoomSiegeStyle.Enemy;
-            settlementReason.text=reason;settlementReason.color=RoomSiegeStyle.Text;
-            settlementText.text = $"{MetaRules.DifficultyName(value.Difficulty)} · {MetaRules.RatingName(value.Rating)}评级 · 分数 {value.Score}    剩余 {value.RemainingGold}G\n" +
+            RoomSiegeLocalization.SetText(settlementReason,reason);settlementReason.color=RoomSiegeStyle.Text;
+            RoomSiegeLocalization.SetText(settlementText,$"{MetaRules.DifficultyName(value.Difficulty)} · {MetaRules.RatingName(value.Rating)}评级 · 分数 {value.Score}    剩余 {value.RemainingGold}G\n" +
                 $"生命剩余 {value.Lives:0.##}    漏怪 {value.Leaks}    平均 DPS {value.DPS:0.##}\n" +
-                $"本体有效伤害 {value.Damage:0.##}    战斗 {value.DurationSeconds:0.##} 秒";
+                $"本体有效伤害 {value.Damage:0.##}    战斗 {value.DurationSeconds:0.##} 秒");
             var progress=ProgressionController.Instance;
-            settlementReward.text=value.Outcome==CampaignOutcome.Interrupted?"中止记录不进入排行":progress!=null?$"核心碎片 +{progress.Store.LastReward:N0}  ·  总余额 {progress.Store.Fragments:N0}  ·  成绩已保存":"成绩已保存到本地排行";
-            settlementNext.text=SettlementFeedback.NextAttempt(value.Outcome,value.Rating,last)+"\n"+SettlementFeedback.RestartHint;
+            RoomSiegeLocalization.SetText(settlementReward,value.Outcome==CampaignOutcome.Interrupted?"中止记录不进入排行":progress!=null?$"核心碎片 +{progress.Store.LastReward:N0}  ·  总余额 {progress.Store.Fragments:N0}  ·  成绩已保存":"成绩已保存到本地排行");
+            RoomSiegeLocalization.SetText(settlementNext,SettlementFeedback.NextAttempt(value.Outcome,value.Rating,last)+"\n"+SettlementFeedback.RestartHint);
             panels.SetResultSummary(headline+"\n"+reason+"\n"+SettlementFeedback.RestartHint);
         }
 
@@ -213,8 +213,8 @@ namespace RoomSiege.Meta
             {
                 var entry = meta.Catalog.enemies[index];
                 bool unlocked = MetaPersistence.IsEnemyUnlocked(entry.id);
-                codexTitle.text = $"敌种图鉴 · {entry.id} · {(unlocked ? "已解锁" : "未发现")}";
-                if (!unlocked) codexText.text = "该敌种首次在战役中出现后解锁资料与声音样本。";
+                RoomSiegeLocalization.SetText(codexTitle,$"敌种图鉴 · {entry.id} · {(unlocked ? "已解锁" : "未发现")}");
+                if (!unlocked) RoomSiegeLocalization.SetText(codexText,"该敌种首次在战役中出现后解锁资料与声音样本。");
                 else
                 {
                     var difficulty = meta.Catalog.GetDifficulty(meta.DifficultyId);
@@ -222,9 +222,9 @@ namespace RoomSiege.Meta
                     var stats = DifficultyCalculator.ApplyAtWave(entry, difficulty, wave, meta.Catalog.enemyProgression);
                     string shield = stats.HasShield && stats.ShieldHitPoints.specified ? $" + 护盾 {stats.ShieldHitPoints.value:0.##}" : "";
                     string baseShield = entry.hasShield && entry.shieldHitPoints.specified ? $" + 护盾 {entry.shieldHitPoints.value:0.##}" : "";
-                    codexText.text = $"基础 HP {entry.hitPoints:0.##}{baseShield}\n" +
-                        $"{difficulty.displayName} W{wave} HP {stats.HitPoints:0.##}{shield}    速度 {stats.MoveSpeed:0.##}m/s\n护甲 {stats.Armor:0} · 减伤 {100*(1-DifficultyCalculator.DamageAfterArmor(1,stats.Armor)):0}%\n" +
-                        $"击杀 {entry.killGold}G    漏血 {stats.LeakDamage:0.##}\n{Weakness(entry)}\n{EnemyBehavior(entry)}";
+                    RoomSiegeLocalization.SetText(codexText,$"基础 HP {entry.hitPoints:0.##}{baseShield}\n" +
+                        $"{difficulty.displayName} W{wave} HP {stats.HitPoints:0.##}{shield}    速度 {stats.MoveSpeed:0.##} 米/秒\n护甲 {stats.Armor:0} · 减伤 {100*(1-DifficultyCalculator.DamageAfterArmor(1,stats.Armor)):0}%\n" +
+                        $"击杀 {entry.killGold}G    漏血 {stats.LeakDamage:0.##}\n{Weakness(entry)}\n{EnemyBehavior(entry)}");
                 }
                 replay.interactable = unlocked;
                 SetCodexImage(imageType+entry.id,unlocked);
@@ -233,21 +233,21 @@ namespace RoomSiege.Meta
             {
                 var entry = meta.Catalog.towers[index];
                 bool unlocked = MetaPersistence.IsTowerUnlocked(entry.id);
-                codexTitle.text = $"塔图鉴 · {entry.displayName} · {(unlocked ? "已解锁" : "未部署")}";
-                if (!unlocked) codexText.text = "首次成功建造该塔后解锁图鉴和声音样本。\n图鉴锁定不影响从建造栏购买。";
+                RoomSiegeLocalization.SetText(codexTitle,$"塔图鉴 · {entry.displayName} · {(unlocked ? "已解锁" : "未部署")}");
+                if (!unlocked) RoomSiegeLocalization.SetText(codexText,"首次成功建造该塔后解锁图鉴和声音样本。\n图鉴锁定不影响从建造栏购买。");
                 else
                 {
-                    var text = new StringBuilder($"造价 {entry.buildCost}G · 基础范围 {entry.rangeMeters.value:0.##}m · 无独立 HP\n");
+                    var text = new StringBuilder($"造价 {entry.buildCost}G · 基础范围 {entry.rangeMeters.value:0.##} 米 · 无独立 HP\n");
                     foreach (var level in entry.levels) text.AppendLine(LevelDescription(entry, level));
                     text.AppendLine(TowerLimitation(entry.id));
                     text.Append("卖出返还累计投入 70% · 无利息");
-                    codexText.text = text.ToString();
+                    RoomSiegeLocalization.SetText(codexText,text.ToString());
                 }
                 replay.interactable = unlocked;
                 SetCodexImage(imageType+entry.id,unlocked,entry.id);
             }
-            sampleStatus.text = "回放使用本地音频样本，不生成塔或敌人";
-            pageLabel.text = $"{index + 1} / {(enemyPage ? meta.Catalog.enemies.Length : meta.Catalog.towers.Length)}";
+            RoomSiegeLocalization.SetText(sampleStatus,"回放使用本地音频样本，不生成塔或敌人");
+            RoomSiegeLocalization.SetText(pageLabel,$"{index + 1} / {(enemyPage ? meta.Catalog.enemies.Length : meta.Catalog.towers.Length)}");
         }
 
         private void RefreshRankings()
@@ -255,21 +255,24 @@ namespace RoomSiege.Meta
             string difficulty = MetaPersistence.DifficultyId(difficultyIndex);
             var rows = MetaPersistence.GetScores(difficulty);
             if (rankOffset >= rows.Count) rankOffset = 0;
-            rankDifficulty.text = $"{MetaRules.DifficultyName(difficulty)} · 最高分 {(rows.Count == 0 ? "—" : rows[0].score.ToString())} · 本机前 10";
-            if (rows.Count == 0) rankText.text = "本难度尚无本地成绩。\n完成一局后记录；无需登录或联网。";
+            RoomSiegeLocalization.SetText(rankDifficulty,$"{MetaRules.DifficultyName(difficulty)} · 最高分 {(rows.Count == 0 ? "—" : rows[0].score.ToString())} · 本机前 10");
+            if (rows.Count == 0) RoomSiegeLocalization.SetText(rankText,"本难度尚无本地成绩。\n完成一局后记录；无需登录或联网。");
             else
             {
                 var text = new StringBuilder();
                 for (int i = rankOffset; i < Math.Min(rows.Count, rankOffset + 5); i++)
                 {
                     var row = rows[i];
-                    string outcome = row.outcome == "Victory" ? "胜利" : "失败";
-                    string rating = row.rating == "Gold" ? "金" : row.rating == "Silver" ? "银" : "铜";
+                    bool won = row.outcome == "Victory";
+                    string outcome = RoomSiegeLocalization.T(won ? "Victory" : "Defeat", won ? "胜利" : "失败");
+                    string rating = row.rating == "Gold" ? RoomSiegeLocalization.T("Gold","金") : row.rating == "Silver" ? RoomSiegeLocalization.T("Silver","银") : RoomSiegeLocalization.T("Bronze","铜");
                     text.AppendLine($"{i + 1}. {row.score}分 · {outcome}/{rating} · W{row.wave} · HP {row.lives:0.##} · {row.remainingGold}G");
                 }
-                rankText.text = text.ToString();
+                RoomSiegeLocalization.SetText(rankText,text.ToString());
             }
-            rankPage.text = $"第 {rankOffset / 5 + 1} / {(rows.Count > 5 ? 2 : 1)} 页";
+            RoomSiegeLocalization.SetText(rankPage,
+                $"Page {rankOffset / 5 + 1} / {(rows.Count > 5 ? 2 : 1)}",
+                $"第 {rankOffset / 5 + 1} / {(rows.Count > 5 ? 2 : 1)} 页");
         }
 
         private static string LevelDescription(TowerDefinition tower, TowerLevelDefinition level)
@@ -277,14 +280,14 @@ namespace RoomSiege.Meta
             string upgrade = level.level == 1 ? "" : $" · 升级 {level.upgradeCost}G";
             string damage;
             if(tower.damageMode=="arsenal")damage=RoomSiege.Data.WeaponRoster.LevelDescription(tower,level);
-            else if (tower.damageMode == "projectile") damage = $"{level.damagePerHit:0.##}伤 × {level.shotsPerSecond:0.##}发/s" +
+            else if (tower.damageMode == "projectile") damage = $"{level.damagePerHit:0.##}伤害 × {level.shotsPerSecond:0.##}发/s" +
                 (level.splashEnabled ? $" + 溅射 {level.splashDamage.value:0.##}/{level.splashRadiusMeters.value:0.##}m" : "");
             else if (tower.damageMode == "slowArea") damage = $"减速 {level.slowFraction:P0}/{level.slowDurationSeconds.value:0.##}s · 范围 ×{level.rangeMultiplier:0.##}" +
-                (level.damagePerSecond > 0 ? $" + {level.damagePerSecond:0.##}伤/s" : "");
-            else if (tower.damageMode == "beam") damage = $"持续 {level.damagePerSecond:0.##}伤/s · 穿 {level.pierceTargetCount} 目标";
-            else if(tower.damageMode=="chain")damage=$"{level.damagePerHit:0.#}伤 · 连锁{level.pierceTargetCount}目标 · 每跳70%";
-            else if(tower.damageMode=="mortar")damage=$"{level.damagePerHit:0.#}伤 · 爆炸{level.splashRadiusMeters.value:0.#}m · 延迟{tower.impactDelaySeconds:0.#}s";
-            else damage = $"一次性 {level.damagePerHit:0.##}伤" + (level.slowFraction > 0 ? $" + 减速 {level.slowFraction:P0}/{level.slowDurationSeconds.value:0.##}s" : "");
+                (level.damagePerSecond > 0 ? $" + {level.damagePerSecond:0.##}伤害/s" : "");
+            else if (tower.damageMode == "beam") damage = $"持续 {level.damagePerSecond:0.##}伤害/s · 穿透 {level.pierceTargetCount} 目标";
+            else if(tower.damageMode=="chain")damage=$"{level.damagePerHit:0.#}伤害 · 连锁{level.pierceTargetCount}目标 · 每跳70%";
+            else if(tower.damageMode=="mortar")damage=$"{level.damagePerHit:0.#}伤害 · 爆炸{level.splashRadiusMeters.value:0.#}m · 延迟{tower.impactDelaySeconds:0.#}s";
+            else damage = $"一次性 {level.damagePerHit:0.##}伤害" + (level.slowFraction > 0 ? $" + 减速 {level.slowFraction:P0}/{level.slowDurationSeconds.value:0.##}s" : "");
             return $"Lv{level.level}：{damage}{upgrade}";
         }
         private static string TowerLimitation(string id) => RoomSiege.Data.WeaponRoster.IsNew(id)?RoomSiege.Data.WeaponRoster.Description(id): id=="Tesla"?"局限：敌人分散时电弧无法跳跃":id=="Mortar"?"局限：落点固定，近处无法开炮，需要减速配合":id == "Frost" ? "局限：低伤害，需要输出塔配合" :
@@ -333,7 +336,7 @@ namespace RoomSiege.Meta
         {
             var text = Rect(parent, name, position, size).AddComponent<Text>();
             text.font = sample.font; text.material = sample.material;
-            text.text = value; RoomSiegeStyle.StyleText(text, fontSize); text.alignment = TextAnchor.MiddleCenter;
+            RoomSiegeLocalization.SetText(text,value); RoomSiegeStyle.StyleText(text, fontSize); text.alignment = TextAnchor.MiddleCenter;
             text.raycastTarget = false; text.horizontalOverflow = HorizontalWrapMode.Wrap;
             return text;
         }

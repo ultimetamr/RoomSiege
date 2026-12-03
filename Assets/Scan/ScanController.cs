@@ -149,7 +149,18 @@ namespace RoomSiege.Scan
                 await ShowScanStep(1,"开启现实透视与空间追踪",request,token);
                 await ShowScanStep(2,"读取真实房间锚点",request,token);
                 var operation=scanner.ScanAsync(head.transform.parent,token,
-                    message=> { if(this!=null && request==revision) SetStatus(showScanProgress?$"房间扫描 {ScanStep}/8 · {scanStage}\n{message}":message); },requestCapture);
+                    message=>
+                    {
+                        if(this==null || request!=revision) return;
+                        string localizedMessage=RoomSiege.Visuals.RoomSiegeLocalization.Translate(message);
+                        if(showScanProgress)
+                        {
+                            string scanTitle=RoomSiege.Visuals.RoomSiegeLocalization.T("Room Scan","房间扫描");
+                            string localizedStage=RoomSiege.Visuals.RoomSiegeLocalization.Translate(scanStage);
+                            SetStatus($"{scanTitle} {ScanStep}/8 · {localizedStage}\n{localizedMessage}");
+                        }
+                        else SetStatus(localizedMessage);
+                    },requestCapture);
                 var timeout=Task.Delay(TimeSpan.FromSeconds(requestCapture?180:45),token);
                 if(await Task.WhenAny(operation,timeout)!=operation)
                 {
@@ -439,7 +450,7 @@ namespace RoomSiege.Scan
                     // focus interruption. The next refresh retries real data.
                     nextRefresh=Time.unscaledTime+5f;
                     SetStatus("房间定位暂未更新，正在等待追踪恢复");
-                    Debug.LogWarning("[RoomSiege.Scan] Room refresh deferred: "+error.Message);
+                    Debug.LogWarning("[RoomSiege.Scan] Room refresh deferred: "+RoomSiege.Visuals.RoomSiegeLocalization.Translate(error.Message));
                 }
             }
             finally { if(this!=null && request==revision) refreshing=false; }
@@ -467,7 +478,7 @@ namespace RoomSiege.Scan
             Debug.Log($"[RoomSiege.Scan] GridModel mode={model.Mode} cells={model.PlaceableCells.Count} spawns={model.SpawnPoints.Count} safe={model.SafeZoneCenter:F2}");
             GridChanged?.Invoke(model);
         }
-        private void SetStatus(string message) { Status=message; Debug.Log("[RoomSiege.Scan] "+message); ViewChanged?.Invoke(); }
+        private void SetStatus(string message) { Status=message; Debug.Log("[RoomSiege.Scan] "+RoomSiege.Visuals.RoomSiegeLocalization.Translate(message)); ViewChanged?.Invoke(); }
         private void ConfigureCamera(bool passthrough)
         { head.clearFlags=CameraClearFlags.SolidColor; head.backgroundColor=passthrough ? Color.clear : new Color(0.025f,0.045f,0.075f,1f); head.allowHDR=false; }
         private void CancelScan()

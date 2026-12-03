@@ -96,8 +96,8 @@ namespace RoomSiege.Enemies
             else if(actor.FreezeProtection>0)value+=" · 冻结保护";
             if(actor.ArmorBreakFraction>0)value+=" · 破甲 "+actor.ArmorBreakFraction.ToString("P0");
             if(entering)value="出场中"+(string.IsNullOrEmpty(value)?"":" · "+value);
-            if(value!=previousCaption){caption.text=value;previousCaption=value;}
-            roleCaption.text=EnemyReadability.Role(actor.EnemyId);
+            if(value!=previousCaption){RoomSiegeLocalization.SetText(caption,value);previousCaption=value;}
+            RoomSiegeLocalization.SetText(roleCaption,EnemyReadability.Role(actor.EnemyId));
             roleCaption.color=EnemyReadability.RoleColor(actor.EnemyId);
             roleCaption.gameObject.SetActive(focused||actor.EnemyId=="Tank"||actor.EnemyId=="Boss");
             caption.color=breakRemaining>0?RoomSiegeStyle.Gold:actor.SlowFraction>0?RoomSiegeStyle.Frost:RoomSiegeStyle.Text;

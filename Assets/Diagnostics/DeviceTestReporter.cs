@@ -239,6 +239,8 @@ namespace RoomSiege.Diagnostics
         private static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
         private void AddIssue(string severity, string message, string stack)
         {
+            message = RoomSiege.Visuals.RoomSiegeLocalization.Translate(message);
+            stack = RoomSiege.Visuals.RoomSiegeLocalization.Translate(stack);
             var issue = report.issues.Find(x => x.severity == severity && x.message == message && x.stack == stack);
             if (issue == null)
             {
@@ -346,8 +348,9 @@ namespace RoomSiege.Diagnostics
                 // Diagnose the published geometry rather than the previous route map.
                 IReadOnlyList<TowerInstance> activeTowers=towers?.Placement?.Towers;
                 grid.navigation=new TowerRouteMap(value,activeTowers??Array.Empty<TowerInstance>()).NavigationSummary;
+                grid.navigation=RoomSiege.Visuals.RoomSiegeLocalization.Translate(grid.navigation);
                 WriteSnapshot("room-layout.json",JsonUtility.ToJson(grid,true));
-                Debug.Log("[RoomSiege.RoomReadiness] "+grid.navigation);
+                Debug.Log("[RoomSiege.RoomReadiness] "+RoomSiege.Visuals.RoomSiegeLocalization.Translate(grid.navigation));
             }
             Event("grid", JsonUtility.ToJson(grid));
             Save();
@@ -357,6 +360,8 @@ namespace RoomSiege.Diagnostics
             if (storageFailed) return;
             try
             {
+                if (kind == "tower_status" || kind == "scan_status" || kind.StartsWith("log_"))
+                    detail = RoomSiege.Visuals.RoomSiegeLocalization.Translate(detail);
                 var row = new EventRow { utc = Utc(), seconds = Time.realtimeSinceStartup - startedAt,
                     kind = kind, detail = detail, wave = manager == null ? 0 : manager.CurrentWave,
                     gold = manager == null ? 0 : manager.Coins, lives = manager == null ? 0 : manager.Lives };
@@ -427,7 +432,7 @@ namespace RoomSiege.Diagnostics
             b.AppendLine("\n## 试玩者反馈 / 待人工确认\n\n待试玩结束后补充：操作步骤、预期与实际表现、发生波次。未自动检测视觉闪烁、遮挡、声音方向或难度是否合理。警告需结合原始日志判因，胜负或漏怪本身不视为程序缺陷。");
             b.AppendLine("\n## 原始记录\n\nevents.jsonl：状态、经济、建造/升级/卖出、扫描格、击杀/漏怪、异常堆栈。balance.json：本局配置快照。每 5 秒及关键事件保存；突然断电/原生崩溃可能丢失最后数秒，需结合 Android 日志。未上传任何网络服务。");
             if (report.logOverflow > 0) b.AppendLine("\n日志队列溢出，未收录条数：" + report.logOverflow);
-            return b.ToString();
+            return RoomSiege.Visuals.RoomSiegeLocalization.Translate(b.ToString());
         }
         private void OnApplicationPause(bool value)
         {
@@ -442,7 +447,7 @@ namespace RoomSiege.Diagnostics
         private void StorageError(Exception error)
         {
             storageFailed = true;
-            Debug.LogError("[RoomSiege.TestReport] Local report write failed: " + error);
+            Debug.LogError("[RoomSiege.TestReport] Local report write failed: " + error.GetType().Name + ": " + RoomSiege.Visuals.RoomSiegeLocalization.Translate(error.Message));
         }
         private void OnDestroy()
         {

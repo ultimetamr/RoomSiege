@@ -32,7 +32,7 @@ namespace RoomSiege.UI
             var image=go.GetComponent<RoundedGlassImage>();image.color=RoomSiegeStyle.Glass;image.material=sample.material;
             var button=go.GetComponent<Button>();button.targetGraphic=image;RoomSiegeStyle.StyleButton(button);
             button.onClick.AddListener(()=>{WorldInputPointer.ConsumePagePress();host.Follower.ResetToDefault();});
-            var text=Label("Label",Vector2.zero,new Vector2(200,38),sample);text.transform.SetParent(go.transform,false);text.text="召回面板";
+            var text=Label("Label",Vector2.zero,new Vector2(200,38),sample);text.transform.SetParent(go.transform,false);RoomSiegeLocalization.SetText(text,"召回面板");
         }
         private Text Label(string name,Vector2 position,Vector2 size,Text sample)
         {
@@ -53,7 +53,7 @@ namespace RoomSiege.UI
             transform.position=scanner.CurrentGrid.SafeZoneCenter+Vector3.up*.65f;
             Vector3 forward=Vector3.ProjectOnPlane(transform.position-head.transform.position,Vector3.up);
             if(forward.sqrMagnitude>.01f)transform.rotation=Quaternion.LookRotation(forward,Vector3.up);
-            balance.text=manager.Coins+" G";
+            RoomSiegeLocalization.SetText(balance,manager.Coins+" G");
         }
     }
 }

@@ -250,7 +250,10 @@ namespace RoomSiege.Waves
             if(!perks.SelectOffer(choice,towers.Placement.Towers,perks.ActiveSupplyTargets?.Invoke()))return;
             if(selected.IsCore&&selected.Variant==0)manager.AddCoins(40);
             reinforcementPending=false;panels.CloseReinforcements();
-            towers.SetStatus($"第 {waveIndex} 波已清场 · {selectedName}已生效\n第 {waveIndex+1} 波将在 {Mathf.CeilToInt(preparationRemaining)} 秒准备后开始，可提前开波");
+            int preparationSeconds=Mathf.CeilToInt(preparationRemaining);
+            string englishStatus=$"Wave {waveIndex} cleared · {RoomSiege.Visuals.RoomSiegeLocalization.Translate(selectedName)} active\nWave {waveIndex+1} begins in {preparationSeconds}s; you can start early.";
+            string chineseStatus=$"第 {waveIndex} 波已清场 · {selectedName}已生效\n第 {waveIndex+1} 波将在 {preparationSeconds} 秒准备后开始，可提前开波";
+            towers.SetStatus(RoomSiege.Visuals.RoomSiegeLocalization.T(englishStatus,chineseStatus));
             Debug.Log($"[RoomSiege.Waves] reinforcement choice={selected.Key} tier={perks.Rank(selected.TargetId,selected.Variant,selected.IsSupply)} afterWave={waveIndex}");
             Changed?.Invoke();
         }
@@ -262,7 +265,7 @@ namespace RoomSiege.Waves
             foreach(var enemy in enemies.ActiveEnemies)
                 if(enemy.IsAlive&&GridBuilder.HorizontalDistance(enemy.transform.position,center)<=2f)
                 {if(enemy.TryFreeze(towers.Placement.Perks.TacticalDuration))affected++;}
-            if(affected==0){towers.SetStatus("核心周围 2m 内暂无敌人，冰冻未消耗");return;}
+            if(affected==0){towers.SetStatus("核心周围 2 米内暂无敌人，冰冻未消耗");return;}
             freezeCooldown=30f*towers.Placement.Perks.TacticalCooldown;tacticalVisual.Pulse(center);horn.Freeze(center);
             towers.SetStatus($"应急冰冻命中 {affected} 个敌人 · 冻结 {towers.Placement.Perks.TacticalDuration:0.#} 秒 · 冷却 {freezeCooldown:0.#} 秒");
             Debug.Log("[RoomSiege.Waves] emergency_freeze affected="+affected);
@@ -273,7 +276,13 @@ namespace RoomSiege.Waves
             if (!ready) return;
             horn.SetPaused(IsPaused);
             if(!IsPaused&&waveActive)freezeCooldown=Mathf.Max(0,freezeCooldown-Time.deltaTime);
-            panels.SetTacticalAction(!waveActive?"应急冰冻 · 战斗中可用":freezeCooldown>0?$"应急冰冻 · 冷却 {Mathf.CeilToInt(freezeCooldown)}s": $"应急冰冻 · 核心周围2m / {towers.Placement.Perks.TacticalDuration:0.#}秒",waveActive&&!IsPaused&&freezeCooldown<=0);
+            string tacticalEnglish=!waveActive?"Emergency Freeze · Available during combat":
+                freezeCooldown>0?$"Emergency Freeze · Cooldown {Mathf.CeilToInt(freezeCooldown)}s":
+                $"Emergency Freeze · 2m around Core / {towers.Placement.Perks.TacticalDuration:0.#}s";
+            string tacticalChinese=!waveActive?"应急冰冻 · 战斗中可用":
+                freezeCooldown>0?$"应急冰冻 · 冷却 {Mathf.CeilToInt(freezeCooldown)} 秒":
+                $"应急冰冻 · 核心周围 2 米 / {towers.Placement.Perks.TacticalDuration:0.#} 秒";
+            panels.SetTacticalAction(tacticalEnglish,tacticalChinese,waveActive&&!IsPaused&&freezeCooldown<=0);
             if (waveActive && !IsPaused && HasPlayableGrid) waveDuration += Time.deltaTime;
             if (!IsPreparing || AwaitingFirstWave || manager.State != GameState.BUILD || IsPaused || !HasPlayableGrid) return;
             if(reinforcementPending)return;

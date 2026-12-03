@@ -60,6 +60,6 @@ namespace RoomSiege.Towers
         public void Slow(int sourceId,float fraction,float duration)
         {if(IsAlive)slows.Add(sourceId,fraction,duration);}
         private void RefreshLabel()
-        {if(label!=null)label.text=hp<=0?"测试桩 · 已击破":$"测试桩 {hp:0.#}/{maxHp:0.#}\n缓速 {SlowFraction:P0}";}
+        {if(label!=null)RoomSiege.Visuals.RoomSiegeLocalization.SetText(label,hp<=0?"测试桩 · 已击破":$"测试桩 {hp:0.#}/{maxHp:0.#}\n缓速 {SlowFraction:P0}");}
     }
 }

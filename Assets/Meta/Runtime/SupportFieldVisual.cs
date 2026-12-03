@@ -1,5 +1,6 @@
 using RoomSiege.Progression;
 using RoomSiege.Towers;
+using RoomSiege.Visuals;
 using UnityEngine;
 
 namespace RoomSiege.Meta
@@ -37,7 +38,7 @@ namespace RoomSiege.Meta
             float coverage=item.radius>0?field.Radius/item.radius:1;inner.transform.localScale=rune.transform.localScale=Vector3.one*coverage;
             inner.startColor=inner.endColor=new Color(tint.r,tint.g,tint.b,pulse);
             rune.transform.localRotation=Quaternion.Euler(0,field.Elapsed*(item.id=="gravity"?-25:10),0);
-            label.gameObject.SetActive(!field.Finished);label.text=item.name+" · "+(item.id=="mine"&&!field.Armed?"布防中":Mathf.CeilToInt(field.Remaining)+"s");
+            label.gameObject.SetActive(!field.Finished);RoomSiegeLocalization.SetText(label,item.name+" · "+(item.id=="mine"&&!field.Armed?"布防中":Mathf.CeilToInt(field.Remaining)+"s"));
             var camera=Camera.main;if(camera!=null){var away=label.transform.position-camera.transform.position;if(away.sqrMagnitude>.001f)label.transform.rotation=Quaternion.LookRotation(away);}
         }
     }

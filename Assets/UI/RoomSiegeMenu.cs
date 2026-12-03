@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using RoomSiege.Visuals;
 
 namespace RoomSiege
 {
@@ -33,9 +34,9 @@ namespace RoomSiege
 
         private void ShowState(GameState state)
         {
-            status.text = state == GameState.BUILD
+            RoomSiegeLocalization.SetText(status,state == GameState.BUILD
                 ? "状态：BUILD\n建造阶段占位 · 尚未实现玩法"
-                : "状态：MENU\n选择开始进入 BUILD 占位（快捷键 B）";
+                : "状态：MENU\n选择开始进入 BUILD 占位（快捷键 B）");
         }
 
         private void OnDestroy()

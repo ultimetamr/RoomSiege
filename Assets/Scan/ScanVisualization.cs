@@ -62,7 +62,7 @@ namespace RoomSiege.Scan
             clearance.useWorldSpace=false;
             GuardCoreVisual.Create(coreRoot,model.SafeZoneCenter);
             var label=new GameObject("Core label");label.transform.SetParent(coreRoot,false);label.transform.position=model.SafeZoneCenter+Vector3.up*.5f;
-            var text=label.AddComponent<TextMesh>();text.text="守护核心";text.fontSize=84;text.characterSize=.009f;text.anchor=TextAnchor.MiddleCenter;text.color=RoomSiegeStyle.Friendly;
+            var text=label.AddComponent<TextMesh>();RoomSiegeLocalization.SetText(text,"守护核心");text.fontSize=84;text.characterSize=.009f;text.anchor=TextAnchor.MiddleCenter;text.color=RoomSiegeStyle.Friendly;
             label.AddComponent<ScanBillboard>();
             foreach(var spawn in model.SpawnPoints)
             {

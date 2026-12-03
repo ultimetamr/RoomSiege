@@ -43,13 +43,13 @@ namespace RoomSiege.Waves
                 var color=RoomSiegeStyle.Alpha(RoomSiegeStyle.Enemy,Mathf.Lerp(.35f,.95f,pulse));
                 portal.Ring.startColor=portal.Ring.endColor=color;portal.Ring.widthMultiplier=Mathf.Lerp(.015f,.035f,pulse);
                 string groups=!waves.IsWaveActive?WaveThreatPresentation.Forecast(waves.PreviewWave,portal.Index,Mathf.Min(2,displayed.SpawnPoints.Count)):"";
-                portal.Label.text=$"入口 {portal.Index+1} · "+title+(!string.IsNullOrEmpty(groups)?"\n"+groups:"");
+                RoomSiegeLocalization.SetText(portal.Label,$"入口 {portal.Index+1} · "+title+(!string.IsNullOrEmpty(groups)?"\n"+groups:""));
                 var head=Camera.main;if(head!=null)portal.Label.transform.rotation=Quaternion.LookRotation(portal.Label.transform.position-head.transform.position);
                 if(portal.Direction!=null&&head!=null)
                 {
                     Vector3 delta=displayed.SpawnPoints[portal.Index].Position-head.transform.position;delta.y=0;
-                    portal.Direction.text=$"入口 {portal.Index+1} · {WaveThreatPresentation.Direction(head.transform.forward,delta)}\n{delta.magnitude:0.0}m · "+
-                        (waves.IsWaveActive?(launchRemaining>0?"敌人来袭":"入侵中"):waves.AwaitingFirstWave?"待开波":$"{Mathf.CeilToInt(waves.PreparationRemaining)}秒后入侵");
+                    RoomSiegeLocalization.SetText(portal.Direction,$"入口 {portal.Index+1} · {WaveThreatPresentation.Direction(head.transform.forward,delta)}\n{delta.magnitude:0.0}米 · "+
+                        (waves.IsWaveActive?(launchRemaining>0?"敌人来袭":"入侵中"):waves.AwaitingFirstWave?"待开波":$"{Mathf.CeilToInt(waves.PreparationRemaining)}秒后入侵"));
                     portal.Direction.color=waves.IsPreparing&&!waves.AwaitingFirstWave&&waves.PreparationRemaining<=5?RoomSiegeStyle.Gold:RoomSiegeStyle.Enemy;
                 }
             }

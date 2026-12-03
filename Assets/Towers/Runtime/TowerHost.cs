@@ -162,7 +162,7 @@ namespace RoomSiege.Towers
         }
         public void Cancel(){ExternalCancelled?.Invoke();if(spatialOwner!=null)CancelSpatial(spatialOwner);pending=null;ghost.gameObject.SetActive(false);deploymentFx?.HidePreview();ui.HideUpgrade();Focus.Clear();SetStatus("已取消 / 清除集火");SuppressTap();}
         public void SuppressTap(){suppressFrame=Time.frameCount;}
-        public void SetStatus(string status){Status=status;if(ui!=null)ui.Refresh();Debug.Log("[RoomSiege.Towers] "+status);}
+        public void SetStatus(string status){Status=status;if(ui!=null)ui.Refresh();Debug.Log("[RoomSiege.Towers] "+RoomSiege.Visuals.RoomSiegeLocalization.Translate(status));}
 
         public bool BeginSpatialPurchase(Object owner,string id)
         {

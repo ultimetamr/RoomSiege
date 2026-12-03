@@ -121,11 +121,11 @@ namespace RoomSiege.Waves
             ApplyProgress();
         }
 
-        private void CoinsChanged(int value) { if (gold != null) gold.text = "金币\n" + value + "G";if(hudGold!=null)hudGold.text="<size=16>可用金币</size>\n<size=36><b>"+value+" G</b></size>"; }
+        private void CoinsChanged(int value) { if (gold != null) RoomSiegeLocalization.SetText(gold,"金币\n" + value + "G");if(hudGold!=null)RoomSiegeLocalization.SetText(hudGold,"<size=16>可用金币</size>\n<size=36><b>"+value+" G</b></size>"); }
         private void LivesChanged(float value)
         {
             lastLifeLoss=Mathf.Max(0,previousLives-value);previousLives=value;
-            if(life!=null)life.text="生命\n"+value.ToString("0.##");if(hudLife!=null)hudLife.text="核心生命\n"+value.ToString("0.##");
+            if(life!=null)RoomSiegeLocalization.SetText(life,"生命\n"+value.ToString("0.##"));if(hudLife!=null)RoomSiegeLocalization.SetText(hudLife,"核心生命\n"+value.ToString("0.##"));
         }
         private void Leaked(EnemyLeak leak)
         {
@@ -143,7 +143,7 @@ namespace RoomSiege.Waves
         private void ApplyNotice()
         {
             if(hint==null||life==null)return;
-            hint.text=damageNotice.Visible?damageNotice.Summary:normalHint;
+            RoomSiegeLocalization.SetText(hint,damageNotice.Visible?damageNotice.Summary:normalHint);
             hint.color=damageNotice.Visible?RoomSiegeStyle.Enemy:RoomSiegeStyle.Text;
             life.color=damageNotice.Visible?RoomSiegeStyle.Enemy:
                 manager!=null&&manager.Lives<=manager.InitialLives*.3f?RoomSiegeStyle.Gold:RoomSiegeStyle.Text;
@@ -159,7 +159,7 @@ namespace RoomSiege.Waves
             displayedProgress = waves.Progress;
             displayedTowers=waves.HasDeployedTowers;
             CoinsChanged(manager.Coins);
-            if(life!=null)life.text="生命\n"+manager.Lives.ToString("0.##");if(hudLife!=null)hudLife.text="核心生命\n"+manager.Lives.ToString("0.##");
+            if(life!=null)RoomSiegeLocalization.SetText(life,"生命\n"+manager.Lives.ToString("0.##"));if(hudLife!=null)RoomSiegeLocalization.SetText(hudLife,"核心生命\n"+manager.Lives.ToString("0.##"));
 
             string phase = waves.Outcome == CampaignOutcome.Victory ? "胜利 · 十波完成" :
                 waves.Outcome == CampaignOutcome.Failure ? "失败 · 防线失守" :
@@ -180,27 +180,30 @@ namespace RoomSiege.Waves
                 }
             }
             else text.Append("\n战役结算");
-            preview.text = text.ToString();
+            RoomSiegeLocalization.SetText(preview,text.ToString());
 
             if (waves.IsWaveActive)
             {
-                statistics.text = $"本波 W{waves.CurrentWave}\n击杀 {waves.Kills} · 漏怪 {waves.Leaks}\n" +
+                string statisticsText=$"本波 W{waves.CurrentWave}\n击杀 {waves.Kills} · 漏怪 {waves.Leaks}\n" +
                     $"场上 {enemies.ActiveCount} · 待出 {enemies.PendingCount}";
+                RoomSiegeLocalization.SetText(statistics,statisticsText);
             }
             else if (waves.Results.Count > 0)
             {
                 var last = waves.Results[waves.Results.Count - 1];
                 string result = last.Reason == WaveEndReason.Cleared ? "完成" :
                     last.Reason == WaveEndReason.Failed ? "失败" : "中断";
-                statistics.text = $"W{last.WaveNumber} {result}\n击杀 {last.Kills} · 漏怪 {last.Leaks}\n结算剩余 {last.RemainingGold}G";
+                string statisticsText=$"W{last.WaveNumber} {result}\n击杀 {last.Kills} · 漏怪 {last.Leaks}\n结算剩余 {last.RemainingGold}G";
+                RoomSiegeLocalization.SetText(statistics,statisticsText);
                 if (waves.Outcome != CampaignOutcome.None)
                 {
                     int kills = 0, leaks = 0;
                     foreach (var wave in waves.Results) { kills += wave.Kills; leaks += wave.Leaks; }
-                    statistics.text += $"\n总计击杀 {kills} · 漏怪 {leaks}";
+                    statisticsText += $"\n总计击杀 {kills} · 漏怪 {leaks}";
+                    RoomSiegeLocalization.SetText(statistics,statisticsText);
                 }
             }
-            else statistics.text = "防守目标\n守住核心，完成 10 波入侵";
+            else RoomSiegeLocalization.SetText(statistics,"防守目标\n守住核心，完成 10 波入侵");
 
             normalHint = waves.Outcome == CampaignOutcome.Failure ? "防线失守 · 失败" :
                 waves.Outcome == CampaignOutcome.Victory ? "RoomSiege · 胜利" :
@@ -231,13 +234,13 @@ namespace RoomSiege.Waves
                 cue&&PhaseNotice.Kind==WavePhaseCue.Cleared||countdown?RoomSiegeStyle.Gold:RoomSiegeStyle.Text;
             if(ring!=null)ring.color=cue&&PhaseNotice.Kind==WavePhaseCue.Boss?RoomSiegeStyle.Enemy:
                 cue&&PhaseNotice.Kind==WavePhaseCue.Cleared||countdown?RoomSiegeStyle.Gold:RoomSiegeStyle.Friendly;
-            progressLabel.text=cue?PhaseNotice.Text:
+            RoomSiegeLocalization.SetText(progressLabel,cue?PhaseNotice.Text:
                 waves.Outcome == CampaignOutcome.Victory ? "战役胜利\n10 / 10" :
                     waves.Outcome == CampaignOutcome.Failure ? $"防线失守\n{waves.CurrentWave} / {waves.TotalWaves}" :
                     waves.IsWaveActive ? $"波次进行中\n{waves.CurrentWave} / {waves.TotalWaves}" :
                     waves.AwaitingFirstWave ? "布防准备\n0 / 10" : waves.IsPreparing ?
                         $"准备 · {Mathf.CeilToInt(waves.PreparationRemaining)} 秒\n下一波 {waves.CurrentWave+1} / {waves.TotalWaves}\n可立即开波" :
-                    $"战役进度\n{waves.CurrentWave} / {waves.TotalWaves}";
+                    $"战役进度\n{waves.CurrentWave} / {waves.TotalWaves}");
         }
 
         private static string EnemyName(string id)

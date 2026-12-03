@@ -43,7 +43,7 @@ namespace RoomSiege.Towers
                 var shopButton=slot.gameObject.AddComponent<Button>();shopButton.targetGraphic=slot.GetComponent<Image>();RoomSiegeStyle.StyleButton(shopButton);
                 var drag=slot.gameObject.AddComponent<TowerShopDrag>();drag.Host=host;drag.TowerId=id;
                 var text=left.Find("Tower label "+i).GetComponent<Text>();
-                RoomSiegeStyle.StyleText(text,22);text.rectTransform.anchoredPosition=new Vector2(4,y+16);text.rectTransform.sizeDelta=new Vector2(132,28);text.alignment=TextAnchor.MiddleLeft;text.text=RoomSiege.Progression.ProgressionCatalog.WeaponName(id);
+                RoomSiegeStyle.StyleText(text,22);text.rectTransform.anchoredPosition=new Vector2(4,y+16);text.rectTransform.sizeDelta=new Vector2(132,28);text.alignment=TextAnchor.MiddleLeft;RoomSiegeLocalization.SetText(text,RoomSiege.Progression.ProgressionCatalog.WeaponName(id));
                 var price=Text(left,id+" shop price","",new Vector2(98,y+16),new Vector2(58,28),18);price.alignment=TextAnchor.MiddleRight;
                 var detail=Text(left,id+" shop role",roles[i],new Vector2(30,y-17),new Vector2(186,26),18);detail.fontSize=16;detail.alignment=TextAnchor.MiddleLeft;detail.color=RoomSiegeStyle.Muted;
                 panels.RegisterContent(price.gameObject,GameState.BUILD);panels.RegisterContent(detail.gameObject,GameState.BUILD);
@@ -59,7 +59,7 @@ namespace RoomSiege.Towers
             panels.RegisterContent(usage.gameObject,GameState.BUILD);
             gold=right.Find("Info label 2").GetComponent<Text>();
             gold.color=RoomSiegeStyle.Gold;
-            var lives=right.Find("Info label 1").GetComponent<Text>();lives.text="生命\n"+GameManager.Instance.Lives;
+            var lives=right.Find("Info label 1").GetComponent<Text>();RoomSiegeLocalization.SetText(lives,"生命\n"+GameManager.Instance.Lives);
             BuildUpgrade();Refresh();
         }
         private void BuildUpgrade()
@@ -86,16 +86,16 @@ namespace RoomSiege.Towers
         {
             if(host.Placement==null)return;
             RefreshShop();
-            if(status!=null)status.text=host.Status;
-            if(gold!=null)gold.text="金币\n"+GameManager.Instance.Coins+"G";
+            if(status!=null)RoomSiegeLocalization.SetText(status,host.Status);
+            if(gold!=null)RoomSiegeLocalization.SetText(gold,"金币\n"+GameManager.Instance.Coins+"G");
             if(tower==null||tower.Removed)return;
             var stats=tower.Stats;
-            upgradeTitle.text=$"{tower.Definition.displayName} Lv{tower.Level} · {tower.Range:0.##}m\n"+ActualStats(tower);
-            skinStatus.text=(tower.Skin==null?"基础全息":tower.Skin.rarity+" · "+tower.Skin.name)+(tower.FrostEnchanted?" · 冰霜附魔":"")+(tower.OverloadRemaining>0?$" · 超载 {tower.OverloadRemaining:0}s":"")+((tower.Perks?.Rank(tower.Definition.id,0)??0)+(tower.Perks?.Rank(tower.Definition.id,1)??0)+(tower.Perks?.Rank(tower.Definition.id,2)??0)>0?" · 本局强化已生效":"")+" · 卖出返 70%";
+            RoomSiegeLocalization.SetText(upgradeTitle,$"{tower.Definition.displayName} Lv{tower.Level} · {tower.Range:0.##}m\n"+ActualStats(tower));
+            RoomSiegeLocalization.SetText(skinStatus,(tower.Skin==null?"基础全息":tower.Skin.rarity+" · "+tower.Skin.name)+(tower.FrostEnchanted?" · 冰霜附魔":"")+(tower.OverloadRemaining>0?$" · 超载 {tower.OverloadRemaining:0}s":"")+((tower.Perks?.Rank(tower.Definition.id,0)??0)+(tower.Perks?.Rank(tower.Definition.id,1)??0)+(tower.Perks?.Rank(tower.Definition.id,2)??0)>0?" · 本局强化已生效":"")+" · 卖出返 70%");
             bool can2=host.Placement.CanUpgrade(tower,2,out int p2,out _),can3=host.Placement.CanUpgrade(tower,3,out int p3,out _);
-            upgrade2.text=UpgradeLabel(2,p2);upgrade3.text=UpgradeLabel(3,p3);
+            RoomSiegeLocalization.SetText(upgrade2,UpgradeLabel(2,p2));RoomSiegeLocalization.SetText(upgrade3,UpgradeLabel(3,p3));
             level2Button.interactable=can2&&host.CanAct;level3Button.interactable=can3&&host.CanAct;
-            sellLabel.text="卖出 +"+host.Placement.Refund(tower)+"G";
+            RoomSiegeLocalization.SetText(sellLabel,"卖出 +"+host.Placement.Refund(tower)+"G");
         }
         private static string ActualStats(TowerInstance t)
         {
@@ -139,7 +139,7 @@ namespace RoomSiege.Towers
                 {
                     string id=host.Placement.WeaponOrder[slot];
                     if(item.Id!=id)
-                    {item.Id=id;item.Button.GetComponent<TowerShopDrag>().TowerId=id;item.Grip.SetTowerId(id);item.Label.text=RoomSiege.Progression.ProgressionCatalog.WeaponName(id);item.Role=RoomSiege.Data.WeaponRoster.Role(id);}
+                    {item.Id=id;item.Button.GetComponent<TowerShopDrag>().TowerId=id;item.Grip.SetTowerId(id);RoomSiegeLocalization.SetText(item.Label,RoomSiege.Progression.ProgressionCatalog.WeaponName(id));item.Role=RoomSiege.Data.WeaponRoster.Role(id);}
                 }
                 var definition=host.Catalog.GetTower(item.Id);bool available=host.CanChoose(item.Id,out _);
                 item.Button.interactable=available;item.Grip.SetAvailable(available&&!panels.PlacementMode);
@@ -151,7 +151,7 @@ namespace RoomSiege.Towers
                 if(item.ArtworkKey!=artworkKey){item.Portrait.texture=WeaponArtwork.Load(item.Id,skin?.id);item.ArtworkKey=artworkKey;}
                 Color tint=skin!=null&&ColorUtility.TryParseHtmlString(skin.color,out var skinTint)?skinTint:TowerVisuals.ColorFor(item.Id);
                 item.Grip.SetAppearance(artworkKey,tint);
-                item.Detail.text=missing>0?$"金币不足 / 还差 {missing}G":skin!=null?skin.rarity+" · "+skin.name:item.Role;
+                RoomSiegeLocalization.SetText(item.Detail,missing>0?$"金币不足 / 还差 {missing}G":skin!=null?skin.rarity+" · "+skin.name:item.Role);
                 item.Detail.color=missing>0?RoomSiegeStyle.Gold:RoomSiegeStyle.Muted;
                 item.Label.color=available?RoomSiegeStyle.Text:RoomSiegeStyle.Muted;
                 item.Portrait.color=available?Color.white:new Color(.4f,.43f,.43f,.5f);
@@ -161,9 +161,9 @@ namespace RoomSiege.Towers
                 coach.gameObject.SetActive(!panels.Tutorial.Visible&&!ManagementVisible);
                 int count=0;foreach(var placed in host.Placement.Towers)if(!placed.Removed)count++;
                 coach.color=RoomSiegeStyle.Muted;
-                coach.text=GameManager.Instance.State==GameState.WAVE?"战斗中可继续部署、升级与回收":
+                RoomSiegeLocalization.SetText(coach,GameManager.Instance.State==GameState.WAVE?"战斗中可继续部署、升级与回收":
                     host.PendingTowerId!=null?"瞄准蓝格部署":count==0?"选择武器，布置你的第一道防线":
-                    GameManager.Instance.CurrentWave==0?"防线就绪后，开始第 1 波":"补充防线，准备迎接下一波";
+                    GameManager.Instance.CurrentWave==0?"防线就绪后，开始第 1 波":"补充防线，准备迎接下一波");
             }
         }
         public void ShowUpgrade(TowerInstance value)
@@ -194,7 +194,7 @@ namespace RoomSiege.Towers
         private Image Image(Transform parent,string name,Vector2 pos,Vector2 size,Color color,bool raycast)
         {var go=Rect(parent,name,pos,size);var image=go.AddComponent<RoundedGlassImage>();image.material=material;image.color=color;image.raycastTarget=raycast;return image;}
         private Text Text(Transform parent,string name,string value,Vector2 pos,Vector2 size,int fontSize)
-        {var go=Rect(parent,name,pos,size);var text=go.AddComponent<Text>();text.font=font;text.material=material;text.text=value;RoomSiegeStyle.StyleText(text,fontSize);text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;return text;}
+        {var go=Rect(parent,name,pos,size);var text=go.AddComponent<Text>();text.font=font;text.material=material;RoomSiegeLocalization.SetText(text,value);RoomSiegeStyle.StyleText(text,fontSize);text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;return text;}
         private Button Button(Transform parent,string value,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction callback)
         {var image=Image(parent,value,pos,size,RoomSiegeStyle.Button,true);var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;RoomSiegeStyle.StyleButton(button);button.onClick.AddListener(()=>{host.SuppressTap();callback();});Text(image.transform,"Label",value,Vector2.zero,size-new Vector2(16,6),19);return button;}
         private static GameObject Rect(Transform parent,string name,Vector2 pos,Vector2 size)

@@ -45,7 +45,7 @@ namespace RoomSiege.Scan
             beacon.startWidth=.018f;beacon.endWidth=.003f;
             beacon.startColor=RoomSiegeStyle.Alpha(RoomSiegeStyle.Enemy,.48f);beacon.endColor=RoomSiegeStyle.Alpha(RoomSiegeStyle.Enemy,.08f);
             var label=new GameObject("Entrance marker");label.transform.SetParent(transform,false);label.transform.localPosition=Vector3.up*1.03f;
-            var text=label.AddComponent<TextMesh>();text.text="敌人入口";text.fontSize=72;text.characterSize=.0065f;
+            var text=label.AddComponent<TextMesh>();RoomSiegeLocalization.SetText(text,"敌人入口");text.fontSize=72;text.characterSize=.0065f;
             text.anchor=TextAnchor.MiddleCenter;text.color=RoomSiegeStyle.Enemy;
             label.AddComponent<PortalCaption>();
         }

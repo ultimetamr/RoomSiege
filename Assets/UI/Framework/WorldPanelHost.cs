@@ -126,6 +126,8 @@ namespace RoomSiege.UI
             library=MakeButton(menu.transform,"图鉴与排行",new Vector2(-207,23),new Vector2(310,42),()=>LibraryRequested?.Invoke());
             audio=MakeButton(menu.transform,"声音与布局",new Vector2(-207,-31),new Vector2(310,42),()=>AudioRequested?.Invoke());
             MakeButton(menu.transform,"新手教学 / 重新学习",new Vector2(-207,-85),new Vector2(310,42),StartTutorial);
+            var languageButton=MakeButton(menu.transform,RoomSiegeLocalization.LanguageButtonLabel,new Vector2(330,194),new Vector2(136,36),RoomSiegeLocalization.ToggleLanguage);
+            RoomSiegeLocalization.BindLanguageButton(languageButton.GetComponentInChildren<Text>());
             RoomSiegeStyle.AddRule(menu.transform,material,new Vector2(0,-179),new Vector2(730,1),RoomSiegeStyle.Rule);
             RegisterContent(menu,GameState.MENU);
             GameUiChrome.Surface(menu.transform,"Hero text backing",new Vector2(200,25),new Vector2(352,190),new Color(.015f,.028f,.04f,.72f),material);
@@ -333,8 +335,9 @@ namespace RoomSiege.UI
             tutorialBanner.SetActive(visible);
             if(visible)
             {
-                tutorialTitle.text=Tutorial.Title;tutorialBody.text=Tutorial.Body;
-                tutorialDismissLabel.text=Tutorial.Active?"跳过教学":"收起";
+                RoomSiegeLocalization.SetText(tutorialTitle,Tutorial.Title);
+                RoomSiegeLocalization.SetText(tutorialBody,Tutorial.Body);
+                RoomSiegeLocalization.SetText(tutorialDismissLabel,Tutorial.Active?"跳过教学":"收起");
                 tutorialDefer.gameObject.SetActive(Tutorial.Step==TutorialStep.Upgrade);
             }
             bool showProgress=!visible&&(Navigation==null||!Navigation.HasOpenPage)&&
@@ -363,20 +366,21 @@ namespace RoomSiege.UI
         }
         public void ShowReinforcements(int completedWave,string[] names,string[] descriptions,Action<int> select)
         {
-            choosePerk=select;choiceTitle.text=$"第 {completedWave} 波已守住 · 选择本局强化";
-            for(int i=0;i<3;i++)choiceLabels[i].text=names[i].Replace(" · ","\n")+"\n"+descriptions[i];
+            choosePerk=select;RoomSiegeLocalization.SetText(choiceTitle,$"第 {completedWave} 波已守住 · 选择本局强化");
+            for(int i=0;i<3;i++)RoomSiegeLocalization.SetText(choiceLabels[i],names[i].Replace(" · ","\n")+"\n"+descriptions[i]);
             Navigation.Show(choicePage);
         }
         public void CloseReinforcements(){choosePerk=null;Navigation.Close(choicePage);}
-        public void SetTacticalAction(string value,bool available)
-        {if(tacticalLabel!=null)tacticalLabel.text=value;if(tacticalButton!=null)tacticalButton.interactable=available;}
+        public void SetTacticalAction(string english,string chinese,bool available)
+        {if(tacticalLabel!=null)RoomSiegeLocalization.SetText(tacticalLabel,english,chinese);if(tacticalButton!=null)tacticalButton.interactable=available;}
         private void ChangeHelp(int delta)
         {
             helpStep=Mathf.Clamp(helpStep+delta,0,RoomSiegeGuide.Titles.Length-1);
-            helpTitle.text=RoomSiegeGuide.Titles[helpStep];helpBody.text=RoomSiegeGuide.Bodies[helpStep];
-            helpIndex.text=$"新手教学 · {helpStep+1} / {RoomSiegeGuide.Titles.Length}";
+            RoomSiegeLocalization.SetText(helpTitle,RoomSiegeGuide.Titles[helpStep]);
+            RoomSiegeLocalization.SetText(helpBody,RoomSiegeGuide.Bodies[helpStep]);
+            RoomSiegeLocalization.SetText(helpIndex,$"新手教学 · {helpStep+1} / {RoomSiegeGuide.Titles.Length}");
             helpPrevious.interactable=helpStep>0;
-            helpNextLabel.text=helpStep==RoomSiegeGuide.Titles.Length-1?"我知道了 · 返回游戏":"下一页";
+            RoomSiegeLocalization.SetText(helpNextLabel,helpStep==RoomSiegeGuide.Titles.Length-1?"我知道了 · 返回游戏":"下一页");
         }
         public void SetConstructionOpen(bool value)
         {
@@ -390,8 +394,8 @@ namespace RoomSiege.UI
             PlacementMode=active;
             RefreshPanelInteraction();
             if(placementHud!=null)placementHud.gameObject.SetActive(active);
-            if(placementHint!=null)placementHint.text=hint;
-            if(placementGold!=null)placementGold.text=(manager!=null?manager.Coins:0)+" G";
+            if(placementHint!=null)RoomSiegeLocalization.SetText(placementHint,hint);
+            if(placementGold!=null)RoomSiegeLocalization.SetText(placementGold,(manager!=null?manager.Coins:0)+" G");
         }
         private void RefreshPanelInteraction()
         {
@@ -403,9 +407,9 @@ namespace RoomSiege.UI
             }
         }
         public void SetWaveAction(string label,bool available)
-        {if(startWaveLabel!=null)startWaveLabel.text=label;if(startWave!=null)startWave.interactable=available;}
-        public void SetBattleStatus(string value){if(battleStatus!=null)battleStatus.text=value;}
-        public void SetResultSummary(string value){if(resultHint!=null)resultHint.text=value;}
+        {if(startWaveLabel!=null)RoomSiegeLocalization.SetText(startWaveLabel,label);if(startWave!=null)startWave.interactable=available;}
+        public void SetBattleStatus(string value){if(battleStatus!=null)RoomSiegeLocalization.SetText(battleStatus,value);}
+        public void SetResultSummary(string value){if(resultHint!=null)RoomSiegeLocalization.SetText(resultHint,value);}
         public void RequestRestart(){WorldInputPointer.ConsumePagePress();Navigation?.CloseCurrent();RestartRequested?.Invoke();}
         public void RequestMenu(){WorldInputPointer.ConsumePagePress();Navigation?.CloseCurrent();MenuRequested?.Invoke();}
         private void OpenSetup(ScanMode mode)
@@ -435,7 +439,7 @@ namespace RoomSiege.UI
             if(title!=null)
             {
                 bool menu=DisplayedState==GameState.MENU;
-                title.text=DisplayedState==GameState.SCAN?"房间部署":DisplayedState==GameState.RESULT?"战役结束":"RoomSiege";
+                RoomSiegeLocalization.SetText(title,DisplayedState==GameState.SCAN?"房间部署":DisplayedState==GameState.RESULT?"战役结束":"RoomSiege");
                 title.rectTransform.anchoredPosition=new Vector2(menu?-207:0,194);
                 title.rectTransform.sizeDelta=new Vector2(menu?310:780,58);
                 title.alignment=menu?TextAnchor.MiddleLeft:TextAnchor.MiddleCenter;title.fontSize=menu?46:32;
@@ -462,7 +466,7 @@ namespace RoomSiege.UI
             AttachManager();AttachScanner();RefreshSetup();
             UpdateCalibrationInput();
             RefreshWorldPresentation();
-            if(PlacementMode&&placementGold!=null&&manager!=null)placementGold.text=manager.Coins+" G";
+            if(PlacementMode&&placementGold!=null&&manager!=null)RoomSiegeLocalization.SetText(placementGold,manager.Coins+" G");
             if(PlacementMode&&((DisplayedState!=GameState.BUILD&&DisplayedState!=GameState.WAVE)||Navigation.HasOpenPage))SetPlacementMode(false);
             if(Tutorial.Step==TutorialStep.Completed&&tutorialBanner!=null&&tutorialBanner.activeInHierarchy&&!Follower.IsPaused)
             {tutorialCompletedSeconds+=Time.unscaledDeltaTime;if(tutorialCompletedSeconds>=10f)Tutorial.Cancel();}
@@ -482,18 +486,18 @@ namespace RoomSiege.UI
             enterBuild.interactable=CampaignReady&&routeReady;
             string roomFailure=RoomFailure?.Invoke()??"";
             if(lastRoomFailure!=roomFailure){lastRoomFailure=roomFailure;RefreshScan();}
-            if(scanReal!=null){scanReal.interactable=scanner!=null&&scanner.CanRequestCapture;scanRealLabel.text=scanner!=null&&scanner.CaptureRequested?"扫描中 · 请在头显完成":"重新扫描真实房间";}
+            if(scanReal!=null){scanReal.interactable=scanner!=null&&scanner.CanRequestCapture;RoomSiegeLocalization.SetText(scanRealLabel,scanner!=null&&scanner.CaptureRequested?"扫描中 · 请在头显完成":"重新扫描真实房间");}
             if(calibrate!=null)
             {
                 calibrate.interactable=scanner!=null&&!scanner.IsScanning&&!scanner.BattleLayoutLocked&&scanner.CurrentGrid!=null;
-                calibrateLabel.text=scanner!=null&&scanner.CalibrationArmed?"取消标定 · 射线指向过道地面":"调整出怪口（可选）";
+                RoomSiegeLocalization.SetText(calibrateLabel,scanner!=null&&scanner.CalibrationArmed?"取消标定 · 射线指向过道地面":"调整出怪口（可选）");
                 RoomSiegeStyle.SetButtonSurface(calibrate,scanner!=null&&scanner.EntranceCalibrationPending?RoomSiegeStyle.Primary:RoomSiegeStyle.Button);
             }
-            if(coreMode!=null){coreMode.interactable=scanner!=null&&!scanner.IsScanning;coreModeLabel.text=scanner!=null&&scanner.CoreFollowsPlayer?"核心：跟随玩家 · 点击固定":"核心：固定位置 · 点击跟随";}
+            if(coreMode!=null){coreMode.interactable=scanner!=null&&!scanner.IsScanning;RoomSiegeLocalization.SetText(coreModeLabel,scanner!=null&&scanner.CoreFollowsPlayer?"核心：跟随玩家 · 点击固定":"核心：固定位置 · 点击跟随");}
             if(difficultyLabel==null||manager==null)return;
             string[] names={"休闲","标准","硬核"};int difficulty=Mathf.Clamp(manager.Difficulty,0,2);
-            difficultyLabel.text="当前："+names[difficulty]+(StartingGold!=null?" · 初始 "+StartingGold(difficulty)+"G":"")+
-                (!CampaignReady?" · 模块准备中":scanner!=null&&scanner.EntranceCalibrationPending?" · 请先标定出怪口":gridReady&&!routeReady?" · 核心不可达，请换位置或使用沙盘":"");
+            RoomSiegeLocalization.SetText(difficultyLabel,"当前："+names[difficulty]+(StartingGold!=null?" · 初始 "+StartingGold(difficulty)+"G":"")+
+                (!CampaignReady?" · 模块准备中":scanner!=null&&scanner.EntranceCalibrationPending?" · 请先标定出怪口":gridReady&&!routeReady?" · 核心不可达，请换位置或使用沙盘":""));
             for(int i=0;i<difficulties.Count;i++){
                 difficulties[i].interactable=true;
                 RoomSiegeStyle.NavigationButton(difficulties[i],i==difficulty);
@@ -533,12 +537,12 @@ namespace RoomSiege.UI
             if(Time.unscaledTime<nextCalibrationPreview)return;
             nextCalibrationPreview=Time.unscaledTime+.15f;
             if(previewPointer==null)
-            {roomVisuals?.SetCalibrationTarget(null,false);calibrationHint.text="请将手柄 / 手势射线移向地板\n避开取消按钮";return;}
+            {roomVisuals?.SetCalibrationTarget(null,false);RoomSiegeLocalization.SetText(calibrationHint,"请将手柄 / 手势射线移向地板\n避开取消按钮");return;}
             var ray=new Ray(previewPointer.transform.position,previewPointer.transform.forward);
             bool valid=GridBuilder.TryCalibrateEntrance(scanner.CurrentRoom,scanner.CurrentGrid,ray,scanner.LayoutFailure,
                 out _,out var target,out var failure);
             roomVisuals?.SetCalibrationTarget(target,valid);
-            calibrationHint.text=valid?"青蓝圆环：可标定入口\n扣扳机 / 捏合确认":failure;
+            RoomSiegeLocalization.SetText(calibrationHint,valid?"青蓝圆环：可标定入口\n扣扳机 / 捏合确认":failure);
         }
         private void AttachScanner()
         {
@@ -554,13 +558,13 @@ namespace RoomSiege.UI
         {
             if(scanner==null||scanStatus==null)return;
             var grid=scanner.CurrentGrid;
-            scanStatus.text=grid==null?scanner.Status:
-                $"{(grid.Mode==ScanMode.Sandbox?"模拟沙盘":"真实房间")} · {grid.PlaceableCells.Count} 个可放格 · {grid.SpawnPoints.Count} 个出怪口\n{scanner.Status}";
+            RoomSiegeLocalization.SetText(scanStatus,grid==null?scanner.Status:
+                $"{(grid.Mode==ScanMode.Sandbox?"模拟沙盘":"真实房间")} · {grid.PlaceableCells.Count} 个可放格 · {grid.SpawnPoints.Count} 个出怪口\n{scanner.Status}");
             if(grid!=null&&!scanner.IsScanning&&grid.SpawnPoints.Count>0&&RoomFailure!=null)
             {
                 string failure=RoomFailure();
                 if(!string.IsNullOrEmpty(failure)&&!scanner.CalibrationArmed)
-                    scanStatus.text=$"{(grid.Mode==ScanMode.RealRoom?"真实房间":"模拟沙盘")} · {grid.PlaceableCells.Count} 个可放格\n{failure}";
+                    RoomSiegeLocalization.SetText(scanStatus,$"{(grid.Mode==ScanMode.RealRoom?"真实房间":"模拟沙盘")} · {grid.PlaceableCells.Count} 个可放格\n{failure}");
             }
         }
         private Canvas Panel(string name,Vector2 metres,Vector2 pixels,Camera camera,bool background=true)
@@ -595,7 +599,7 @@ namespace RoomSiege.UI
         }
         private Text Label(Transform parent,string name,string value,Vector2 position,Vector2 size,int fontSize)
         {
-            var text=Rect(parent,name,position,size).AddComponent<Text>();text.font=font;text.text=value;RoomSiegeStyle.StyleText(text,fontSize);
+            var text=Rect(parent,name,position,size).AddComponent<Text>();text.font=font;RoomSiegeLocalization.SetText(text,value);RoomSiegeStyle.StyleText(text,fontSize);
             text.material=material;text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;return text;
         }
         private Button MakeButton(Transform parent,string label,Vector2 position,Vector2 size,UnityAction action)

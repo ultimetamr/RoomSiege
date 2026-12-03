@@ -65,7 +65,7 @@ namespace RoomSiege.Meta
         {
             if(Instance!=null&&Instance!=this){Destroy(gameObject);return;}Instance=this;
             try{Catalog=ProgressionCatalog.Load();Store=new ProgressionStore(Catalog,new PlayerPrefsProgressionStorage());}
-            catch(Exception error){Status="局外系统无法加载："+error.Message;Debug.LogError("[RoomSiege.Progression] "+Status);enabled=false;}
+            catch(Exception error){Status="局外系统无法加载："+error.Message;Debug.LogError("[RoomSiege.Progression] "+RoomSiege.Visuals.RoomSiegeLocalization.Translate(Status));enabled=false;}
         }
         private IEnumerator Start()
         {

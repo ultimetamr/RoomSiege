@@ -70,7 +70,7 @@ namespace RoomSiege.Meta
             if(old!=null)
             {
                 var button=old.GetComponent<Button>();button.onClick.RemoveAllListeners();button.onClick.AddListener(ShowSupplies);
-                button.gameObject.name="使用道具";button.GetComponentInChildren<Text>().text="使用道具";
+                button.gameObject.name="使用道具";RoomSiegeLocalization.SetText(button.GetComponentInChildren<Text>(),"使用道具");
             }
             var build=panels.BuildControls;
             buildEntry=Button(build,"使用道具",new Vector2(295,-42),new Vector2(150,40),ShowSupplies);
@@ -93,13 +93,13 @@ namespace RoomSiege.Meta
         private void RefreshHeader()
         {
             if(controller.Store==null)return;
-            bool use=SupplyUseMode;heading.text=use?"道具背包":"军械库";balance.gameObject.SetActive(!use);wallet.gameObject.SetActive(!use);
-            balance.text=$"核心碎片  {controller.Store.Fragments:N0}";
+            bool use=SupplyUseMode;RoomSiegeLocalization.SetText(heading,use?"道具背包":"军械库");balance.gameObject.SetActive(!use);wallet.gameObject.SetActive(!use);
+            RoomSiegeLocalization.SetText(balance,$"核心碎片  {controller.Store.Fragments:N0}");
             string phase=GameManager.Instance.State==GameState.RESULT?"配置下一局":controller.LoadoutLocked?"本局配置已锁定":controller.Store.PlaytestUnlocked?"试玩全解锁 · 每局选 4 武器":"首座塔部署前可调整配置";
             string[] hints={"选择外观 · 预览技能 · 穿戴生效","选中左侧槽位，再选择替换武器","核心碎片购买 · 一次性道具入库存","已购库存直接使用 · 无需携带配置","完成挑战，积累核心碎片","选择武器，查看模型与部署属性"};
-            context.text=use?(GameManager.Instance.State==GameState.WAVE?"抓住模型，移到目标上方松手 · 也可点使用 · 无效落点不消耗":"已购道具均已入库 · 开波后可使用，无需出战配置"):hints[tab]+"    /    "+phase;
+            RoomSiegeLocalization.SetText(context,use?(GameManager.Instance.State==GameState.WAVE?"抓住模型，移到目标上方松手 · 也可点使用 · 无效落点不消耗":"已购道具均已入库 · 开波后可使用，无需出战配置"):hints[tab]+"    /    "+phase);
             context.rectTransform.anchoredPosition=new Vector2(0,use?150:106);
-            string message=controller.Status.Replace('\n',' ');status.text=message.Length>47?message.Substring(0,46)+"…":message;
+            string message=controller.Status.Replace('\n',' ');RoomSiegeLocalization.SetText(status,message.Length>47?message.Substring(0,46)+"…":message);
             for(int i=0;i<tabs.Count;i++){tabs[i].gameObject.SetActive(!use);RoomSiegeStyle.NavigationButton(tabs[i],i==tab);tabs[i].transform.Find("Selected marker").gameObject.SetActive(i==tab);}
         }
         private void BuildBody()
@@ -331,10 +331,10 @@ namespace RoomSiege.Meta
             string duration=$"{item.duration:0}s";
             switch(item.id)
             {
-                case "firefield":return $"{item.radius:0.#}m / {duration} · 灼烧{item.magnitude:0}伤/s";
+                case "firefield":return $"{item.radius:0.#}m / {duration} · 灼烧{item.magnitude:0}伤害/s";
                 case "gravity":return $"{item.radius:0.#}m / {duration} · 减速{item.magnitude:P0}，Boss减半";
-                case "mine":return $"守候{duration} · 一次爆炸{item.magnitude:0}伤";
-                case "thunder":return $"{duration} · 每秒落雷{item.magnitude:0}伤";
+                case "mine":return $"守候{duration} · 一次爆炸{item.magnitude:0}伤害";
+                case "thunder":return $"{duration} · 每秒落雷{item.magnitude:0}伤害";
                 case "corrosion":return $"{duration}破甲区 · 破甲{item.magnitude:P0} / 残留{item.statusSeconds:0}s";
                 case "frostsigil":return $"{duration} · 减速60% / 每秒寒霜+{item.magnitude:0}";
                 case "freeze":return $"核心{item.radius:0.#}m / {duration}\n减速{item.magnitude:P0} · 每{item.pulseInterval:0}s周期冻结\nBoss冻结{item.bossDuration:0.#}s";
@@ -342,7 +342,7 @@ namespace RoomSiege.Meta
                 case "overload":return $"{duration} · 输出+{(item.magnitude-1)*100:0}% / 射程+20%";
                 case "decoy":return $"{duration} · 持续牵引 / 减速65%";
                 case "repair":return $"即回{item.magnitude:0}生命 · {duration}持续维修";
-                default:return $"{duration} · 每{item.pulseInterval:0}s轰击{item.magnitude:0}伤";
+                default:return $"{duration} · 每{item.pulseInterval:0}s轰击{item.magnitude:0}伤害";
             }
         }
 
@@ -399,7 +399,7 @@ namespace RoomSiege.Meta
         private Image Image(Transform parent,string name,Vector2 pos,Vector2 size,Color color,bool raycast)
         {var go=Rect(parent,name,pos,size);var image=go.AddComponent<RoundedGlassImage>();image.material=sample.material;image.color=color;image.raycastTarget=raycast;return image;}
         private Text Label(Transform parent,string value,Vector2 pos,Vector2 size,int fontSize)
-        {var text=Rect(parent,value.Length>50?"Description":value,pos,size).AddComponent<Text>();text.font=sample.font;text.material=sample.material;text.text=value;RoomSiegeStyle.StyleText(text,fontSize);text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;return text;}
+        {var text=Rect(parent,value.Length>50?"Description":value,pos,size).AddComponent<Text>();text.font=sample.font;text.material=sample.material;RoomSiegeLocalization.SetText(text,value);RoomSiegeStyle.StyleText(text,fontSize);text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;return text;}
         private Button Button(Transform parent,string value,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction action)
         {
             var image=Image(parent,value,pos,size,RoomSiegeStyle.Button,true);var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;RoomSiegeStyle.StyleButton(button);
