@@ -251,7 +251,12 @@ namespace RoomSiege.UI
             if (hit) end = result.worldPosition;
             else if (Physics.Raycast(transform.position, transform.forward, out var physicsHit, 3f)) end = physicsHit.point;
             string target = hit ? result.gameObject.name : null;
-            if (target != lastHit) { lastHit = target; Debug.Log($"[RoomSiege.Input] {name} hover={target ?? "none"}"); }
+            if (target != lastHit)
+            {
+                lastHit = target;
+                var logTarget = string.IsNullOrEmpty(target) ? "none" : RoomSiege.Visuals.RoomSiegeLocalization.Translate(target);
+                Debug.Log($"[RoomSiege.Input] {name} hover={logTarget}");
+            }
             line.SetPosition(0, transform.position); line.SetPosition(1, end);
             if(reticle!=null){reticle.position=end;reticle.localScale=Vector3.one*(hit?.012f:.007f);}
             line.startColor = line.endColor = hit ? new Color(1f,.82f,.48f,.85f) : new Color(.31f,.85f,1f,.65f);
