@@ -1,5 +1,7 @@
 # RoomSiege · 房间防线
 
+**English version:** [README.en.md](README.en.md)
+
 **让你的房间，成为战场。**
 
 RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实房间或模拟沙盘中部署全息防御武器，搭配控制、增益与爆破道具，抵御敌人波次并守护核心。
@@ -20,7 +22,7 @@ RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实�
 
 - 版本：`0.1.1`（versionCode `2`），**MR 体验预览版**（源码更新：2026-11-20）。
 - Android 包名：`com.roomsiege.mr`。
-- Unity：**6000.6.8f1**，Android / ARM64 / IL2CPP / OpenGLES3。
+- Unity：**6000.6.11f1**，Android / ARM64 / IL2CPP / OpenGLES3。
 - PICO Unity Integration SDK：**6.1.1**，OpenXR **1.18.0**。
 
 0.1.1 重新标记并构建空间交互与战斗表现优化版，玩法内容与 0.1.0 相同。相关 95 项检查记录、自定义图标与 APK 检查见 [版本说明](CHANGELOG.md) 和 [优化记录](Docs/Comfort-Polish-2026-11-19.md)。真实房间读取保留定位就绪等待、服务重连与后台恢复处理。**本版本仍待真机确认手部精度、舒适度和性能**；编辑器测试与渲染截图不代替设备验收，宣传图为概念画面。
@@ -34,19 +36,19 @@ RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实�
    cd RoomSiege
    ```
 
-2. 通过 Unity Hub 安装 **6000.6.8f1**，勾选 Android Build Support、Android SDK & NDK Tools、OpenJDK。
+2. 通过 Unity Hub 安装 **6000.6.11f1**，勾选 Android Build Support、Android SDK & NDK Tools、OpenJDK。
 3. 从 PICO 官方开发者网站获取 **PICO Unity SDK 6.1.1**，自行阅读并接受其许可，解压到本机。
 4. 在第一次打开 Unity **之前**，接入本地 SDK。将以下路径改成自己的安装路径：
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Tools\Setup-Dependencies.ps1 `
      -SdkPath "D:\PICO-Unity-SDK-6.1.1\XR" `
-     -UnityEditorPath "D:\Unity\6000.6.8f1\Editor"
+     -UnityEditorPath "D:\Unity\6000.6.11f1\Editor"
    ```
 
    脚本不联网下载 SDK，不修改原始 SDK；会复制到忽略跟踪的 `Packages/com.bytedance.pico.xr`，应用项目所需的兼容调整，恢复空间音频库别名，并从已安装 Unity 中复制 Composition Layers 2.6.0 包。
 
-5. Unity Hub 添加仓库根目录，用 **6000.6.8f1** 打开。等待依赖导入，打开 `Assets/Scenes/RoomSiege_Start.unity`，进入 Play Mode。
+5. Unity Hub 添加仓库根目录，用 **6000.6.11f1** 打开。等待依赖导入，打开 `Assets/Scenes/RoomSiege_Start.unity`，进入 Play Mode。
 6. 真机上由使用者处理空间数据等权限。桌面编辑器与模拟沙盘不能代替真实房间验收。
 
 详细环境与故障处理：[构建指南](Docs/BUILDING.md)。

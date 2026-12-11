@@ -5,20 +5,12 @@ using UnityEngine.UI;
 
 namespace RoomSiege.Visuals
 {
-    public enum RoomSiegeLanguage
-    {
-        English = 0,
-        SimplifiedChinese = 1
-    }
-
     /// <summary>
-    /// Small runtime localization bridge for the dynamically-built world UI.
-    /// English is the first-run default; Chinese is persisted after an explicit switch.
+    /// English-only localization bridge for dynamically-built world UI.
+    /// Chinese source strings are translated to English once when each label is created.
     /// </summary>
     public static class RoomSiegeLocalization
     {
-        private const string PreferenceKey = "RoomSiege.Language";
-        private const string ExplicitChoicePreferenceKey = "RoomSiege.Language.ExplicitChoice.v2";
         private static readonly Dictionary<string, string> EnglishText = new Dictionary<string, string>
         {
             { "房间防线  /  MR TOWER DEFENSE", "ROOM DEFENSE  /  MR TOWER DEFENSE" },
@@ -275,75 +267,16 @@ namespace RoomSiege.Visuals
             return ordered.ToArray();
         }
 
-        private struct Binding
-        {
-            public string English;
-            public string Chinese;
-        }
-
-        private static readonly Dictionary<Text, Binding> TextBindings = new Dictionary<Text, Binding>();
-        private static readonly Dictionary<TextMesh, Binding> MeshBindings = new Dictionary<TextMesh, Binding>();
-        private static bool initialized;
-        private static RoomSiegeLanguage current;
-
-        public static event Action LanguageChanged;
-        public static RoomSiegeLanguage Current
-        {
-            get { EnsureInitialized(); return current; }
-        }
-
-        public static bool IsEnglish { get { return Current == RoomSiegeLanguage.English; } }
-        public static string LanguageButtonLabel { get { return IsEnglish ? "中文" : "English"; } }
-
-        public static void BindLanguageButton(Text text)
-        {
-            SetText(text, "中文", "English");
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void Initialize()
-        {
-            initialized = true;
-            // Start this bilingual release in English once, even when an earlier
-            // preview left a Chinese preference behind. Preserve later choices.
-            if (PlayerPrefs.GetInt(ExplicitChoicePreferenceKey, 0) == 0)
-            {
-                current = RoomSiegeLanguage.English;
-                PlayerPrefs.SetInt(PreferenceKey, (int)current);
-                PlayerPrefs.SetInt(ExplicitChoicePreferenceKey, 1);
-                PlayerPrefs.Save();
-                return;
-            }
-
-            current = PlayerPrefs.GetInt(PreferenceKey, (int)RoomSiegeLanguage.English) == (int)RoomSiegeLanguage.SimplifiedChinese
-                ? RoomSiegeLanguage.SimplifiedChinese
-                : RoomSiegeLanguage.English;
-        }
-
-        public static void SetLanguage(RoomSiegeLanguage language)
-        {
-            EnsureInitialized();
-            if (current == language) return;
-            current = language;
-            PlayerPrefs.SetInt(PreferenceKey, (int)current);
-            PlayerPrefs.Save();
-            RefreshBindings();
-            LanguageChanged?.Invoke();
-        }
-
-        public static void ToggleLanguage()
-        {
-            SetLanguage(IsEnglish ? RoomSiegeLanguage.SimplifiedChinese : RoomSiegeLanguage.English);
-        }
+        public static bool IsEnglish { get { return true; } }
 
         public static string T(string english, string chinese)
         {
-            return IsEnglish ? english : chinese;
+            return english;
         }
 
         public static string Translate(string source)
         {
-            if (string.IsNullOrEmpty(source) || !IsEnglish) return source;
+            if (string.IsNullOrEmpty(source)) return source;
             if (EnglishText.TryGetValue(source, out var exact)) return exact;
             if (RoomSiegeProgressionEnglish.TryTranslate(source, out exact)) return exact;
             if (RoomSiegeStatusEnglish.TryTranslate(source, out exact)) return exact;
@@ -359,51 +292,25 @@ namespace RoomSiege.Visuals
         public static void SetText(Text text, string source)
         {
             if (text == null) return;
-            SetText(text, Translate(source), source ?? string.Empty);
+            text.text = Translate(source);
         }
 
         public static void SetText(Text text, string english, string chinese)
         {
             if (text == null) return;
-            TextBindings[text] = new Binding { English = english ?? string.Empty, Chinese = chinese ?? string.Empty };
-            text.text = IsEnglish ? english : chinese;
+            text.text = english ?? string.Empty;
         }
 
         public static void SetText(TextMesh text, string source)
         {
             if (text == null) return;
-            SetText(text, Translate(source), source ?? string.Empty);
+            text.text = Translate(source);
         }
 
         public static void SetText(TextMesh text, string english, string chinese)
         {
             if (text == null) return;
-            MeshBindings[text] = new Binding { English = english ?? string.Empty, Chinese = chinese ?? string.Empty };
-            text.text = IsEnglish ? english : chinese;
-        }
-
-        private static void EnsureInitialized()
-        {
-            if (!initialized) Initialize();
-        }
-
-        private static void RefreshBindings()
-        {
-            var deadText = new List<Text>();
-            foreach (var pair in TextBindings)
-            {
-                if (pair.Key == null) deadText.Add(pair.Key);
-                else pair.Key.text = IsEnglish ? pair.Value.English : pair.Value.Chinese;
-            }
-            for (int i = 0; i < deadText.Count; i++) TextBindings.Remove(deadText[i]);
-
-            var deadMeshes = new List<TextMesh>();
-            foreach (var pair in MeshBindings)
-            {
-                if (pair.Key == null) deadMeshes.Add(pair.Key);
-                else pair.Key.text = IsEnglish ? pair.Value.English : pair.Value.Chinese;
-            }
-            for (int i = 0; i < deadMeshes.Count; i++) MeshBindings.Remove(deadMeshes[i]);
+            text.text = english ?? string.Empty;
         }
     }
 }

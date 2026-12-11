@@ -126,8 +126,6 @@ namespace RoomSiege.UI
             library=MakeButton(menu.transform,"图鉴与排行",new Vector2(-207,23),new Vector2(310,42),()=>LibraryRequested?.Invoke());
             audio=MakeButton(menu.transform,"声音与布局",new Vector2(-207,-31),new Vector2(310,42),()=>AudioRequested?.Invoke());
             MakeButton(menu.transform,"新手教学 / 重新学习",new Vector2(-207,-85),new Vector2(310,42),StartTutorial);
-            var languageButton=MakeButton(menu.transform,RoomSiegeLocalization.LanguageButtonLabel,new Vector2(330,194),new Vector2(136,36),RoomSiegeLocalization.ToggleLanguage);
-            RoomSiegeLocalization.BindLanguageButton(languageButton.GetComponentInChildren<Text>());
             RoomSiegeStyle.AddRule(menu.transform,material,new Vector2(0,-179),new Vector2(730,1),RoomSiegeStyle.Rule);
             RegisterContent(menu,GameState.MENU);
             GameUiChrome.Surface(menu.transform,"Hero text backing",new Vector2(200,25),new Vector2(352,190),new Color(.015f,.028f,.04f,.72f),material);

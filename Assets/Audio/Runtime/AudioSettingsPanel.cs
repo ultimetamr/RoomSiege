@@ -39,9 +39,6 @@ namespace RoomSiege.Audio
             var title = Rect(settings.transform, "Settings title", new Vector2(-226,207), new Vector2(310,38)).AddComponent<Text>();
             title.font = sample.font; title.material = sample.material; RoomSiegeLocalization.SetText(title,"声音与布局");
             RoomSiegeStyle.StyleText(title, 27); title.alignment = TextAnchor.MiddleLeft; title.raycastTarget = false;
-            var language = CreateButton(settings.transform, RoomSiegeLocalization.LanguageButtonLabel, new Vector2(208,207), new Vector2(142,36), sample);
-            RoomSiegeLocalization.BindLanguageButton(language.GetComponentInChildren<Text>());
-            language.onClick.AddListener(RoomSiegeLocalization.ToggleLanguage);
             RoomSiegeStyle.AddRule(settings.transform,sample.material,new Vector2(0,164),new Vector2(730,1),RoomSiegeStyle.Rule);
             var close = CreateButton(settings.transform, "关闭", new Vector2(360,207), new Vector2(84,40), sample);
             close.onClick.AddListener(() => navigation.Close(settings));
@@ -73,7 +70,6 @@ namespace RoomSiege.Audio
             coreHint.color=RoomSiegeStyle.Muted;
             RoomSiegeLocalization.SetText(coreHint,"跟随保留已有武器 · 圈内禁建 · 无效地板或断路时保留最后有效位置");
             navigation.Register(settings);
-            RoomSiegeLocalization.LanguageChanged += Refresh;
             Refresh();
         }
 
@@ -110,7 +106,6 @@ namespace RoomSiege.Audio
         {
             if (navigation != null) navigation.Close(settings);
             if (panels != null) panels.AudioRequested -= Open;
-            RoomSiegeLocalization.LanguageChanged -= Refresh;
             if (oldHint != null) oldHint.SetActive(hintWasActive);
             if (settings != null) Destroy(settings);
             if (toggle != null) Destroy(toggle);

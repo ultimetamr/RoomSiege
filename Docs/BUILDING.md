@@ -2,7 +2,7 @@
 
 ## 适用环境
 
-- Windows，Unity **6000.6.8f1**，Android Build Support / SDK / NDK / OpenJDK。
+- Windows，Unity **6000.6.11f1**，Android Build Support / SDK / NDK / OpenJDK。
 - PICO Unity Integration SDK **6.1.1**，本项目使用 OpenXR **1.18.0**。
 - Android 包名 `com.roomsiege.mr`，ARM64、IL2CPP、OpenGLES3，最低 API 29。
 - 安装空间权限与系统扫描均由用户确认；不要用脚本默认同意权限。
@@ -14,7 +14,7 @@
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Tools\Setup-Dependencies.ps1 `
   -SdkPath "D:\PICO-Unity-SDK-6.1.1\XR" `
-  -UnityEditorPath "D:\Unity\6000.6.8f1\Editor"
+  -UnityEditorPath "D:\Unity\6000.6.11f1\Editor"
 ```
 
 `-SdkPath` 支持 SDK 的 `XR` 目录或包含 `XR` 的解压目录。`-UnityEditorPath` 支持 Editor 目录、Unity.exe 文件或版本安装目录。可先加 `-VerifyOnly` 检查输入路径，不写文件。
@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File .\Tools\Setup-Dependencies.ps1 `
 
 ## 编辑器运行
 
-Unity Hub 添加本仓库根目录，使用 `6000.6.8f1`。打开 `Assets/Scenes/RoomSiege_Start.unity`，点击 Play。完整菜单与战斗对象在运行时创建，因此未运行时的简化场景视图并不代表最终游戏 UI。
+Unity Hub 添加本仓库根目录，使用 `6000.6.11f1`。打开 `Assets/Scenes/RoomSiege_Start.unity`，点击 Play。完整菜单与战斗对象在运行时创建，因此未运行时的简化场景视图并不代表最终游戏 UI。
 
 通过菜单 `RoomSiege/Scan/Configure MR Features` 可重新应用现有 MR 配置。切勿随意改回旧版 Unity 或移除 OpenXR/PICO 功能。
 
@@ -42,7 +42,7 @@ Unity Hub 添加本仓库根目录，使用 `6000.6.8f1`。打开 `Assets/Scenes
 命令行路径（替换 Unity.exe 路径）：
 
 ```powershell
-& "D:\Unity\6000.6.8f1\Editor\Unity.exe" -batchmode -quit `
+& "D:\Unity\6000.6.11f1\Editor\Unity.exe" -batchmode -quit `
   -projectPath "$PWD" -executeMethod RoomSiegeBootstrap.BuildAndroid `
   -logFile "$PWD\Build-Android.log"
 ```
@@ -54,7 +54,7 @@ Unity Hub 添加本仓库根目录，使用 `6000.6.8f1`。打开 `Assets/Scenes
 本开发机曾在 Unity 启动的 Gradle 中遇到 `Unable to establish loopback connection` / `UnixDomainSockets.connect`。这不是游戏 C# 编译失败。Unity 已完成原生编译和 Android 工程导出后，可以使用同一生成工程完成封装：
 
 ```powershell
-$editorPath = "D:\Unity\6000.6.8f1\Editor"
+$editorPath = "D:\Unity\6000.6.11f1\Editor"
 $projectPath = (Get-Location).Path
 $previousOptions = $env:JAVA_TOOL_OPTIONS
 $socketDir = Join-Path $projectPath "Temp\JavaNet"

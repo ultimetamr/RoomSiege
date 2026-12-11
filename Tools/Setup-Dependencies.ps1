@@ -24,7 +24,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $editorRoot 'Unity.exe'))) {
 }
 $compositionArchive = Join-Path $editorRoot 'Data\Resources\PackageManager\Editor\com.unity.xr.compositionlayers-2.6.0.tgz'
 if (-not (Test-Path -LiteralPath $compositionArchive)) {
-    throw 'Composition Layers 2.6.0 was not found. Use the Unity 6000.6.8f1 Editor installation.'
+    throw 'Composition Layers 2.6.0 was not found. Use the Unity 6000.6.11f1 Editor installation.'
 }
 $sdkDestination = Join-Path $projectRoot 'Packages\com.bytedance.pico.xr'
 $loaderRelativePath = 'Runtime\Android\LoaderForUnitySDK.aar'
@@ -87,4 +87,4 @@ foreach ($destinationPath in @($winDestination, $androidDestination)) {
 }
 Copy-Item -LiteralPath (Join-Path $sdkDestination $winAudioRelativePath) -Destination $winDestination -Force
 Copy-Item -LiteralPath (Join-Path $sdkDestination $androidAudioRelativePath) -Destination $androidDestination -Force
-Write-Output 'Dependencies ready. Open this project with Unity 6000.6.8f1.'
+Write-Output 'Dependencies ready. Open this project with Unity 6000.6.11f1.'
