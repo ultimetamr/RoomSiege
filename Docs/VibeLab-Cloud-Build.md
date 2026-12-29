@@ -11,7 +11,7 @@ Vibe Lab 的当前构建命令是在 Git 仓库根目录执行 `gradle assembleR
 
 ## 从源码更新提交工程
 
-1. 按 BUILDING.md 完成本地依赖接入，使用 Unity 6000.6.8f1。
+1. 按 BUILDING.md 完成本地依赖接入，使用项目当前指定的 Unity 版本（现为 6000.6.11f1）。
 2. 保存游戏修改并提交，保留准确的源码 Commit。执行 Unity 菜单 **RoomSiege → Export Vibe Lab Android Project**，或批处理调用 `RoomSiegeVibeLabBuild.ExportAndroid`。此入口使用 Release，不改变原有开发 APK 入口。
 3. 导出位于 `Builds/VibeLab/UnityExport`；为避免覆盖已有交付，导出入口要求该目录尚不存在。更新时先将旧导出移到备份位置。
 4. 使用 Unity 配套 Java17、Gradle9.3.1、NDK27.2.12479018，在导出目录执行 `:launcher:assembleRelease`，完成真实 ARM64 IL2CPP 编译。必须检查 `BUILD SUCCESSFUL` 与实际 APK，不能仅依据 Unity 退出码。

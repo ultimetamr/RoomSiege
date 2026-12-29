@@ -30,7 +30,7 @@ RoomSiege《房间防线》是一款面向 PICO 头显的 MR 空间塔防游戏�
 - APK versionName：`0.1.1`
 - APK versionCode：`2`
 - 平台：PICO / Android ARM64，Unity + OpenXR
-- Unity：`6000.6.8f1`
+- Unity：`6000.6.11f1`
 - GitHub：`https://github.com/ultimetamr/RoomSiege`
 - Commit ID：以交付说明中经 GitHub 远端核验的最终提交为准。
 - 提交用作品图标：`Docs/Media/RoomSiege-Icon-1024.png`（PNG，1024×1024）

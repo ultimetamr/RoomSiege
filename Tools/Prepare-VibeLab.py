@@ -132,9 +132,13 @@ tasks.register('clean', Delete) { delete rootProject.layout.buildDirectory }
     for path in (source / "unityLibrary/src/main/assets").rglob("*"):
         if path.is_file() and sha256(path) != sha256(output / path.relative_to(source)):
             raise SystemExit(f"Asset copy mismatch: {path.relative_to(source)}")
+    project_version = (project / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
+    editor_match = re.search(r"(?m)^m_EditorVersion:\s*([^\r\n]+)", project_version)
+    if not editor_match:
+        raise SystemExit("Could not read m_EditorVersion from ProjectSettings/ProjectVersion.txt.")
     provenance = {
         "schema": 1, "source_repository": "https://github.com/ultimetamr/RoomSiege",
-        "source_commit": commit, "unity_version": "6000.6.8f1",
+        "source_commit": commit, "unity_version": editor_match.group(1).strip(),
         "unity_configuration": "Release", "gradle_version": "8.11.1",
         "android_gradle_plugin": "8.10.1", "application_id": "com.roomsiege.mr",
         "unity_export_apk_sha256": sha256(apk), "critical_files": critical,
