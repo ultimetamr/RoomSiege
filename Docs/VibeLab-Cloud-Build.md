@@ -1,11 +1,13 @@
-# Vibe Lab GitHub 云打包
+# Vibe Lab 完整 Android 导出工程
+
+本指南描述另一条交付路径，即由 Unity 重新导出完整 Android Gradle 工程并同步到独立的 RoomSiege-VibeLab 仓库。日常云端 Gradle 打包请使用本仓库根目录的 `CloudAndroid` 快照，参见 [CloudAndroid 构建指南](CLOUD_BUILD.md)。
 
 RoomSiege 的 Unity 源工程和云打包提交工程分开维护：
 
 - Unity C# 源码：https://github.com/ultimetamr/RoomSiege
 - Android Gradle 提交工程：https://github.com/ultimetamr/RoomSiege-VibeLab
 
-Vibe Lab 的当前构建命令是在 Git 仓库根目录执行 `gradle assembleRelease`。Unity 源码根目录只有 Assets、Packages、ProjectSettings，没有 Gradle settings，因此会报“does not contain a Gradle build”。不要执行 `gradle init`，也不要用空 Android 壳替代游戏。
+RoomSiege-VibeLab 的构建命令是在其独立 Git 仓库根目录执行 `gradle assembleRelease`。本 Unity 工程根目录现在也有 Gradle settings，用于 `CloudAndroid` 打包已编译快照。不要把该快照流程与完整 Unity Gradle 导出流程混为一谈。
 
 星轨织机同样保留独立的 OrbitalLoom 与 OrbitalLoom-VibeLab 仓库，后者才是同类云打包所需的提交入口。
 

@@ -51,7 +51,7 @@ RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实�
 
 详细环境与故障处理：[构建指南](Docs/BUILDING.md)。
 
-**Vibe Lab GitHub 云打包**使用单独的 [RoomSiege-VibeLab](https://github.com/ultimetamr/RoomSiege-VibeLab) Android Gradle 提交工程。本仓库是 Unity 源码，不能直接在根目录运行 `gradle assembleRelease`。更新流程见 [云打包指南](Docs/VibeLab-Cloud-Build.md)。
+**Android 云打包**使用本仓库根目录的 Gradle 工程，运行文件快照位于 `CloudAndroid/app`。它会打包已由 Unity 生成的 Android 运行内容，不会在云端重新编译 C#、场景或 Unity 资源。更新快照并提交的步骤见 [CloudAndroid 构建指南](Docs/CLOUD_BUILD.md)。完整 Unity Android 导出工程也可按 [Vibe Lab 导出指南](Docs/VibeLab-Cloud-Build.md) 生成到独立仓库。
 
 ## 工程结构
 
@@ -82,7 +82,7 @@ EditMode 测试位于各模块的 `Tests/EditMode` 以及 `Assets/UI/Tests/EditM
 
 ## 第三方依赖与公开范围
 
-仓库提交全部 RoomSiege 游戏源码、场景、配置、自有模型及图像、测试与工具源码。Unity 缓存、APK、日志、存档、签名材料，以及禁止公开再分发的 PICO SDK 源码 / 二进制不提交。PICO SDK 和 Unity 包须通过各自官方渠道获取，详见 [第三方依赖说明](THIRD_PARTY_NOTICES.md)。
+仓库提交全部 RoomSiege 游戏源码、场景、配置、自有模型及图像、测试与工具源码。`CloudAndroid` 还包含云端 Gradle 打包所需的已编译 Unity 运行快照及 Android 运行依赖。Unity 缓存、APK、日志、存档、签名材料和完整 PICO SDK 源码不提交。PICO SDK 和 Unity 包须通过各自官方渠道获取，详见 [第三方依赖说明](THIRD_PARTY_NOTICES.md)。
 
 公开仓库不自动改变第三方或项目素材的许可，也不代表 PICO 官方出品或背书。仓库暂未授予统一的开源许可；使用或再分发代码、品牌和素材前请联系维护者。
 

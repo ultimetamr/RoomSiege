@@ -22,6 +22,11 @@ Thumbs.db
 
 # Local build outputs, backups, logs, and personal diagnostic evidence
 /Builds/
+/build/
+/.gradle/
+/.CloudAndroid-stage-*/
+/CloudAndroid/app/build/
+/local.properties
 /APK/
 /Backups/
 /TestResults/

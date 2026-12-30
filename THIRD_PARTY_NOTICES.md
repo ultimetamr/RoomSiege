@@ -2,9 +2,11 @@
 
 ## PICO Unity Integration SDK 6.1.1
 
-The locally installed SDK's `LICENSE.md` reserves PICO's rights and restricts dissemination/reproduction without prior written permission. The SDK and copied native libraries are therefore **not distributed in this repository**. Obtain the official SDK yourself under its own terms, then run `Tools/Setup-Dependencies.ps1` before opening Unity.
+The locally installed SDK's `LICENSE.md` reserves PICO's rights and restricts dissemination/reproduction without prior written permission. The full SDK source package and editor tooling are **not distributed in this repository**. Obtain the official SDK yourself under its own terms, then run `Tools/Setup-Dependencies.ps1` before opening Unity.
 
-The setup script copies the SDK into a local Git-ignored directory and applies narrowly scoped compatibility changes needed by this project. It restores two audio plugin aliases from the same SDK. It does not grant rights to redistribute any SDK content.
+`CloudAndroid` includes compiled Android runtime dependencies copied from the Unity-generated Gradle project, including PICO AAR/JAR and native-library files needed to package this app. Their publication is covered by separate written permission obtained by the project owner. These files are not a standalone copy of the PICO SDK source package.
+
+The setup script copies the SDK into a local Git-ignored directory and applies narrowly scoped compatibility changes needed by this project. It restores two audio plugin aliases from the same SDK. It does not grant rights to redistribute SDK content.
 
 SDK-generated PICO debugger prefabs/actions/configuration copies are excluded; the installed SDK regenerates them.
 

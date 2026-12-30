@@ -1,0 +1,20 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// Unity source stays in Assets/. This Android project packages the verified Unity snapshot.
+rootProject.name = 'RoomSiege'
+include ':app'
+project(':app').projectDir = file('CloudAndroid/app')

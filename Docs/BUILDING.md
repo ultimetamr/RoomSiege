@@ -49,6 +49,8 @@ Unity Hub 添加本仓库根目录，使用 `6000.6.11f1`。打开 `Assets/Scene
 
 构建前保存工程并避免同一工程被另一个编辑器占用。自定义图标钩子会设置普通、自适应与启动图；导出后再次覆盖旧式图标，防止 Unity 6 留下默认标志。
 
+仓库根目录的 Gradle 工程用于云端 Android 打包。它消费 `CloudAndroid/app` 中的已编译 Unity Android 快照，不会重新编译 C#、场景或 Unity 资源。成功生成当前 APK 后，按 [CloudAndroid 构建指南](CLOUD_BUILD.md) 更新快照，再提交相应 Git commit。
+
 ## Windows JDK 回环连接错误
 
 本开发机曾在 Unity 启动的 Gradle 中遇到 `Unable to establish loopback connection` / `UnixDomainSockets.connect`。这不是游戏 C# 编译失败。Unity 已完成原生编译和 Android 工程导出后，可以使用同一生成工程完成封装：

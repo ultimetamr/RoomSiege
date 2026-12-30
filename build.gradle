@@ -1,0 +1,54 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+plugins {
+    // Matches the Android Gradle cloud build used for the SpaceCanvas CloudAndroid project.
+    id 'com.android.application' version '8.10.1' apply false
+}
+
+tasks.register('verifyUnitySnapshot') {
+    group = 'verification'
+    description = 'Checks that the committed Unity Android runtime files match CloudAndroid/snapshot.json.'
+    doLast {
+        def manifestFile = file('CloudAndroid/snapshot.json')
+        if (!manifestFile.isFile()) {
+            throw new GradleException('Missing CloudAndroid snapshot. Build the Unity Android APK, then run Tools/Update-CloudAndroidSnapshot.ps1. See Docs/CLOUD_BUILD.md.')
+        }
+
+        def snapshot = new JsonSlurper().parse(manifestFile, 'UTF-8')
+        if (!snapshot.files || snapshot.files.isEmpty()) {
+            throw new GradleException('CloudAndroid snapshot contains no runtime files.')
+        }
+
+        snapshot.files.each { entry ->
+            def source = file('CloudAndroid/' + entry.path)
+            if (!source.isFile()) {
+                throw new GradleException("Unity snapshot file missing: ${entry.path}")
+            }
+
+            def digest = MessageDigest.getInstance('SHA-256')
+            source.withInputStream { stream ->
+                byte[] buffer = new byte[1024 * 1024]
+                int count
+                while ((count = stream.read(buffer)) != -1) digest.update(buffer, 0, count)
+            }
+            def actual = digest.digest().encodeHex().toString()
+            if (actual != entry.sha256) {
+                throw new GradleException("Unity snapshot checksum mismatch: ${entry.path}. Refresh CloudAndroid after the Unity build.")
+            }
+        }
+
+        logger.lifecycle("Verified Unity ${snapshot.unityVersion} snapshot: ${snapshot.files.size()} files, ${snapshot.versionName} / ${snapshot.versionCode}.")
+    }
+}
+
+// The cloud build service can invoke this task from the repository root.
+tasks.register('assembleRelease') {
+    group = 'build'
+    dependsOn ':app:assembleRelease'
+}
+
+tasks.register('clean', Delete) {
+    delete layout.buildDirectory
+    delete project(':app').layout.buildDirectory
+}
