@@ -19,7 +19,7 @@ RoomSiege 是基于 Unity 与 PICO OpenXR 的 MR 空间塔防游戏。在真实�
 ## 当前版本
 
 - 版本：`0.1.1`（versionCode `2`），**MR 体验预览版**（源码更新：2026-11-20）。
-- Android 包名：`com.roomsiege.mr`。
+- Android 包名：`com.ultimetamr.roomsiege.vibelab`。
 - Unity：**6000.6.11f1**，Android / ARM64 / IL2CPP / OpenGLES3。
 - PICO Unity Integration SDK：**6.1.1**，OpenXR **1.18.0**。
 

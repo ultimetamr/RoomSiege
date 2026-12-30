@@ -14,7 +14,7 @@ CameraRig uses XROrigin and Input System TrackedPoseDriver. Left/right controlle
 
 ## Configuration
 
-Android package: com.roomsiege.mr
+Android package: com.ultimetamr.roomsiege.vibelab
 Minimum API: 29; ARM64; IL2CPP; OpenGLES3
 XR loader: UnityEngine.XR.OpenXR.OpenXRLoader
 PICO features: PICOFeature, OpenXRExtensions, PICO4/PICO4Ultra/Neo3/G3 controller profiles. Feature API names were checked against the SDK Portal source. Android XR initializes on startup.

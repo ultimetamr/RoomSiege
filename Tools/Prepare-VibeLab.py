@@ -140,7 +140,7 @@ tasks.register('clean', Delete) { delete rootProject.layout.buildDirectory }
         "schema": 1, "source_repository": "https://github.com/ultimetamr/RoomSiege",
         "source_commit": commit, "unity_version": editor_match.group(1).strip(),
         "unity_configuration": "Release", "gradle_version": "8.11.1",
-        "android_gradle_plugin": "8.10.1", "application_id": "com.roomsiege.mr",
+        "android_gradle_plugin": "8.10.1", "application_id": "com.ultimetamr.roomsiege.vibelab",
         "unity_export_apk_sha256": sha256(apk), "critical_files": critical,
     }
     (output / "build-provenance.json").write_text(

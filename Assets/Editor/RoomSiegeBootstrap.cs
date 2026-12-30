@@ -55,7 +55,7 @@ public static class RoomSiegeBootstrap
         PlayerSettings.companyName = "RoomSiege";
         PlayerSettings.productName = "RoomSiege";
         PlayerSettings.bundleVersion = "0.1.0";
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.roomsiege.mr");
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.ultimetamr.roomsiege.vibelab");
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);

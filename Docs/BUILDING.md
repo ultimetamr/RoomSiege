@@ -4,7 +4,7 @@
 
 - Windows，Unity **6000.6.11f1**，Android Build Support / SDK / NDK / OpenJDK。
 - PICO Unity Integration SDK **6.1.1**，本项目使用 OpenXR **1.18.0**。
-- Android 包名 `com.roomsiege.mr`，ARM64、IL2CPP、OpenGLES3，最低 API 29。
+- Android 包名 `com.ultimetamr.roomsiege.vibelab`，ARM64、IL2CPP、OpenGLES3，最低 API 29。
 - 安装空间权限与系统扫描均由用户确认；不要用脚本默认同意权限。
 
 仓库不包含 PICO SDK 或 Unity 的包归档。须从官方获取 SDK，并在第一次打开工程前运行 `Tools/Setup-Dependencies.ps1`。
